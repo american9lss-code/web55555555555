@@ -1,0 +1,564 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>تأكيد الحجز والدفع | راحِل</title>
+    
+    <!-- Tailwind & Fonts -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600;700;900&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest"></script>
+    
+    <style>
+        * { font-family: 'Cairo', sans-serif; box-sizing: border-box; }
+        body { background-color: #f8fafc; scroll-behavior: smooth; }
+
+        .hero-bg {
+            background: linear-gradient(rgba(0, 0, 0, 0.5), rgba(0, 0, 0, 0.8)), url('https://images.unsplash.com/photo-1474487548417-781cb71495f3?auto=format&fit=crop&q=80&w=2069');
+            background-size: cover;
+            background-position: center;
+        }
+
+        .payment-option input:checked + div {
+            border-color: #2563eb;
+            background-color: #eff6ff;
+            box-shadow: 0 15px 20px -5px rgba(37, 99, 235, 0.15);
+            transform: translateY(-4px);
+        }
+
+        .error-msg { color: #ef4444; font-size: 0.75rem; font-weight: 800; margin-top: 6px; display: none; }
+        .input-error { border-color: #ef4444 !important; background-color: #fff1f2 !important; }
+
+        #card-details-form, #vfcash-info-box {
+            display: none;
+            animation: slideUp 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        input::-webkit-outer-spin-button, input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+        .font-mono-custom { font-family: 'Courier New', Courier, monospace; letter-spacing: 2px; }
+        
+        @keyframes pulse-verify {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+        .verifying-pulse { animation: pulse-verify 1.5s cubic-bezier(0.4, 0, 0.6, 1) infinite; }
+    </style>
+</head>
+<body class="home-page">
+
+   <nav class="w-full bg-white shadow-md sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-4">
+            <div class="flex justify-between items-center h-20">
+                <div class="flex items-center space-x-reverse space-x-8">
+                    <div class="flex-shrink-0 flex items-center gap-3 cursor-pointer" onclick="showDefaultHero()">
+                        <div class="bg-blue-600 p-1 rounded-lg">
+                            <img src="logo.png" alt="Logo" class="w-10 h-10 object-contain">
+                        </div>
+                        <span class="text-2xl font-black text-blue-600">راحل</span>
+                    </div>
+                    <div class="hidden md:flex space-x-reverse space-x-6">
+                        <a href="index.html" class="text-gray-700 hover:text-blue-600 font-bold px-3 py-2 transition border-b-2 border-transparent hover:border-blue-600">الرئيسية</a>
+                        <a href="index.html#booking-section" class="text-gray-600 hover:text-blue-600 font-bold px-3 py-2 transition">القطارات</a>
+                        <a href="index.html#booking-section" class="text-gray-600 hover:text-blue-600 font-bold px-3 py-2 transition">أتوبيسات</a>
+                        <a href="index.html#booking-section" class="text-gray-600 hover:text-blue-600 font-bold px-3 py-2 transition">سيارات ملاكي</a>
+                        <a href="driver-login.html" class="text-gray-600 hover:text-blue-600 font-bold px-3 py-2 transition">انضم كسائق</a>
+                    </div>
+                </div>
+                <div class="hidden md:flex items-center space-x-reverse space-x-4">
+                    <a href="login.html" class="bg-[#2563eb] text-white px-6 py-2.5 rounded-xl font-bold hover:bg-[#1d4ed8] shadow-sm hover:shadow-lg transition-all duration-300">تسجيل دخول</a>
+                    <a href="Create an account.html" class="bg-[#2563eb] text-white px-6 py-2.5 rounded-xl font-bold hover:bg-[#1d4ed8] shadow-sm hover:shadow-lg transition-all duration-300">إنشاء حساب</a>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <div class="hero-bg text-white pb-36 pt-20 px-6 relative overflow-hidden">
+        <div class="max-w-4xl mx-auto text-center relative z-10">
+            <h1 class="text-4xl md:text-6xl font-black mb-6 leading-tight">مراجعة بيانات التذكرة</h1>
+            <p class="text-blue-100 text-lg md:text-xl font-medium opacity-90">يرجى إدخال بيانات جميع المسافرين بدقة قبل إتمام الدفع</p>
+        </div>
+    </div>
+
+    <main class="max-w-7xl mx-auto px-4 -mt-24 grid grid-cols-1 lg:grid-cols-12 gap-8 relative z-20">
+        
+        <div class="lg:col-span-8 space-y-8">
+            <div id="passengers-container" class="space-y-8"></div>
+
+            <div class="bg-white p-8 md:p-12 rounded-[3.5rem] shadow-2xl shadow-blue-900/5 border border-gray-100">
+                <div class="flex items-center gap-4 mb-10 border-b pb-6">
+                    <div class="bg-emerald-50 p-3 rounded-2xl text-emerald-600">
+                        <i data-lucide="shield-check" class="w-8 h-8"></i>
+                    </div>
+                    <div>
+                        <h2 class="text-2xl font-black text-gray-800">طريقة الدفع الإلكتروني</h2>
+                        <p class="text-gray-400 font-bold text-sm">اختر الوسيلة المناسبة لإتمام عملية الحجز</p>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-6 mb-10">
+                    <label class="payment-option cursor-pointer group">
+                        <input type="radio" name="payment" value="vfcash" checked onchange="updatePaymentUI()" class="hidden">
+                        <div class="border-4 border-gray-50 p-8 rounded-[3rem] text-center transition-all flex flex-col items-center hover:border-blue-100 bg-gray-50/50">
+                            <div class="bg-red-600 p-4 rounded-3xl mb-4 shadow-lg">
+                                <i data-lucide="smartphone" class="text-white w-8 h-8"></i>
+                            </div>
+                            <p class="font-black text-gray-800 text-xl">فودافون كاش</p>
+                        </div>
+                    </label>
+
+                    <label class="payment-option cursor-pointer group">
+                        <input type="radio" name="payment" value="card" onchange="updatePaymentUI()" class="hidden">
+                        <div class="border-4 border-gray-50 p-8 rounded-[3rem] text-center transition-all flex flex-col items-center hover:border-blue-100 bg-gray-50/50">
+                            <div class="bg-blue-600 p-4 rounded-3xl mb-4 shadow-lg">
+                                <i data-lucide="credit-card" class="text-white w-8 h-8"></i>
+                            </div>
+                            <p class="font-black text-gray-800 text-xl">بطاقة بنكية</p>
+                        </div>
+                    </label>
+                </div>
+
+                <div id="vfcash-info-box" class="bg-red-50 border-2 border-red-100 p-8 rounded-[3rem] space-y-6">
+                    <div class="flex items-center gap-3 text-red-700">
+                        <i data-lucide="info" class="w-6 h-6 shrink-0"></i>
+                        <p class="font-black text-lg">تحويل محفظة إلكترونية:</p>
+                    </div>
+                    <div class="bg-white/70 p-6 rounded-2xl border border-red-200 text-center">
+                        <p class="text-gray-600 font-bold mb-1">الرقم المعتمد للتحويل:</p>
+                        <p class="text-3xl font-black text-red-600 font-mono-custom tracking-widest">01024558900</p>
+                    </div>
+                    
+                    <div class="grid grid-cols-1 gap-6">
+                        <div class="space-y-2">
+                            <label class="text-sm font-black text-red-900 mr-2 uppercase">رقم المحفظة التي حولت منها (11 رقم) <span class="text-red-500">*</span></label>
+                            <input type="text" id="vfcash-sender" maxlength="11" inputmode="numeric" class="w-full p-5 rounded-3xl border-2 border-white focus:border-red-400 outline-none font-bold text-xl tracking-widest shadow-inner" placeholder="010XXXXXXXX">
+                            <p id="error-vfcash" class="error-msg">أدخل رقم المحفظة المكون من 11 رقم بشكل صحيح</p>
+                        </div>
+
+                        <div class="space-y-2 mt-4">
+                            <label class="text-sm font-black text-red-900 mr-2 uppercase">صورة إيصال التحويل <span class="text-red-500">*</span></label>
+                            
+                            <div id="receipt-upload-zone" class="border-2 border-dashed border-red-300 bg-white/60 p-6 rounded-3xl text-center cursor-pointer hover:bg-white transition-colors relative">
+                                <input type="file" id="vfcash-receipt" accept="image/*" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10">
+                                
+                                <div id="receipt-placeholder" class="flex flex-col items-center gap-3">
+                                    <div class="bg-red-100 p-4 rounded-full text-red-600">
+                                        <i data-lucide="upload-cloud" class="w-8 h-8"></i>
+                                    </div>
+                                    <div>
+                                        <p class="font-bold text-gray-800">اضغط هنا أو اسحب صورة الإيصال</p>
+                                        <p class="text-xs text-gray-500 mt-1">يجب أن تكون الصورة واضحة وتتضمن رقم العملية</p>
+                                    </div>
+                                </div>
+
+                                <div id="receipt-preview-area" class="hidden flex flex-col items-center gap-4 relative z-20 pointer-events-none">
+                                    <img id="receipt-img" src="" alt="إيصال التحويل" class="h-32 object-contain rounded-xl border border-gray-200 shadow-sm">
+                                    <div id="receipt-status-msg" class="flex items-center gap-2 font-bold px-4 py-2 rounded-full"></div>
+                                </div>
+                            </div>
+                            <p id="error-receipt" class="error-msg">يرجى رفع صورة إيصال التحويل والانتظار حتى اكتمال التحقق المبدئي</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="card-details-form" class="bg-blue-50 border-2 border-blue-100 p-8 rounded-[3.5rem] space-y-6">
+                    <div class="space-y-2">
+                        <label class="text-xs font-black text-blue-900 mr-2 uppercase tracking-widest">رقم البطاقة البنكية (16 رقم)</label>
+                        <input type="text" id="cardNumber" maxlength="16" inputmode="numeric" class="w-full p-5 rounded-2xl border-2 border-white focus:border-blue-500 outline-none font-bold text-xl tracking-[4px] shadow-inner" placeholder="0000000000000000">
+                        <p id="error-card" class="error-msg text-xs">رقم البطاقة يجب أن يكون 16 رقماً</p>
+                    </div>
+                    <div class="grid grid-cols-2 gap-6">
+                        <input type="text" id="cardExpiry" maxlength="5" placeholder="MM/YY" class="w-full p-5 rounded-2xl border-2 border-white outline-none font-bold text-center focus:border-blue-500 shadow-inner">
+                        <input type="password" id="cardCvv" maxlength="3" inputmode="numeric" placeholder="CVV" class="w-full p-5 rounded-2xl border-2 border-white outline-none font-bold text-center focus:border-blue-500 shadow-inner">
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="lg:col-span-4">
+            <div class="bg-[#1e293b] text-white p-8 md:p-10 rounded-[4rem] shadow-2xl sticky top-24 border border-white/10 overflow-hidden">
+                <div class="absolute -top-20 -right-20 w-64 h-64 bg-blue-600/20 rounded-full blur-3xl"></div>
+                <h3 class="text-2xl font-black mb-10 flex items-center gap-4 relative z-10 text-orange-400">
+                    <i data-lucide="receipt-text" class="w-8 h-8"></i> تفاصيل الحجز
+                </h3>
+                
+                <div class="space-y-8 mb-12 relative z-10 font-bold text-right">
+                    <div class="pb-6 border-b border-white/10 space-y-2">
+                        <p class="text-gray-400 text-xs font-black uppercase tracking-widest">مسار الرحلة</p>
+                        <p id="sum-route" class="text-xl font-black text-blue-400 tracking-tight">--</p>
+                        <p id="sum-date" class="text-gray-400 text-xs font-bold mt-1 tracking-wider">التاريخ: --</p>
+                    </div>
+                    
+                    <div class="flex justify-between items-center text-sm">
+                        <span class="text-gray-400">القطار:</span>
+                        <span id="sum-train-type" class="text-white">--</span>
+                    </div>
+
+                    <div class="flex justify-between items-center text-sm">
+                        <span class="text-gray-400">عدد المسافرين:</span>
+                        <span id="sum-passengers" class="text-white">--</span>
+                    </div>
+
+                    <div class="flex justify-between items-center text-sm">
+                        <span class="text-gray-400 font-black">وسيلة الدفع:</span>
+                        <span id="sum-payment" class="text-red-400">فودافون كاش</span>
+                    </div>
+                    
+                    <div class="pt-8 border-t border-white/20 flex flex-col gap-2">
+                        <p class="text-gray-400 text-xs font-black uppercase text-center">الإجمالي المستحق</p>
+                        <div class="flex justify-center items-end gap-2 text-orange-400">
+                            <p class="text-6xl font-black tracking-tighter" id="sum-price">0</p>
+                            <span class="font-black text-xl mb-2">ج.م</span>
+                        </div>
+                    </div>
+                </div>
+
+                <button onclick="processFinalStep()" class="w-full bg-blue-600 hover:bg-blue-500 py-6 rounded-[2.5rem] font-black text-2xl transition-all flex items-center justify-center gap-4 shadow-xl active:scale-95 relative z-10 group">
+                    إصدار التذكرة
+                    <i data-lucide="printer" class="w-8 h-8 group-hover:scale-110 transition-transform"></i>
+                </button>
+            </div>
+        </div>
+    </main>
+
+    <footer class="bg-gradient-to-b from-[#0f172a] to-[#020617] text-white pt-16 pb-8 px-6">
+        <div class="max-w-6xl mx-auto">
+
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-10 mb-12">
+
+                <!-- اللوجو -->
+                <div>
+                    <div class="flex items-center gap-3 mb-4 cursor-pointer">
+
+                        <!-- لوجو -->
+                        <div class="bg-blue-600 p-2 rounded-xl shadow-lg flex items-center justify-center">
+        <img src="logo.png" alt="logo" class="w-6 h-6 object-contain">
+    </div>
+
+                        <!-- اسم -->
+                        <span class="text-2xl font-black tracking-wide">راحل</span>
+                    </div>
+
+                    <p class="text-gray-400 text-sm leading-relaxed">
+                        المنصة الأولى في مصر التي تجمع كافة وسائل النقل في مكان واحد لتسهيل تجربة سفرك بضمان وأمان سافر مع راحل.
+                    </p>
+                </div>
+
+                <!-- روابط -->
+                <div>
+                    <h4 class="text-blue-400 font-bold mb-4">روابط سريعة</h4>
+                    <ul class="space-y-2 text-gray-400 text-sm">
+                        <li><a href="#" class="hover:text-white transition">عن راحل</a></li>
+                        <li><a href="#" class="hover:text-white transition">الأسئلة الشائعة</a></li>
+                        <li><a href="#" class="hover:text-white transition">سياسة الخصوصية</a></li>
+                        <li><a href="#" class="hover:text-white transition">شروط الاستخدام</a></li>
+                    </ul>
+                </div>
+
+                <!-- خدمات -->
+                <div>
+                    <h4 class="text-blue-400 font-bold mb-4">خدماتنا</h4>
+                    <ul class="space-y-2 text-gray-400 text-sm">
+                        <li> <a href="index.html#booking-section" onclick="updateSearchFields('train')" >حجز القطارات</a></li>
+                        <li> <a href="index.html#booking-section" onclick="updateSearchFields('bus')" >أتوبيسات</a></li>
+                        <li><a href="index.html#booking-section" onclick="updateSearchFields('car')" >السيارات الملاكي</a></li>
+                        
+                    </ul>
+                </div>
+
+                <!-- تواصل -->
+                <div>
+                    <h4 class="text-blue-400 font-bold mb-4">تواصل معنا</h4>
+
+                    <!-- أيقونات -->
+                    <div class="flex gap-3 mb-4">
+                        <a href="https://www.facebook.com/amr.mohammed.502959?locale=ar_AR" class="bg-gray-800 p-3 rounded-full hover:bg-blue-600 transition">
+                            <i class="fab fa-facebook-f"></i>
+                        </a>
+                        <a href="https://wa.me/qr/FZHM6QXH5QPJB1" class="bg-gray-800 p-3 rounded-full hover:bg-green-500 transition">
+                            <i class="fab fa-whatsapp"></i>
+                        </a>
+                        <a href="https://x.com/home" class="bg-gray-800 p-3 rounded-full hover:bg-blue-400 transition">
+                            <i class="fab fa-twitter"></i>
+                        </a>
+                    </div>
+
+                    <p class="text-gray-400 text-sm">📧american9lss@gmail.com</p>
+                    <p class="text-gray-400 text-sm">📞 01064503810</p>
+                </div>
+
+            </div>
+
+            <!-- الحقوق -->
+            <div class="border-t border-gray-800 pt-6 text-center text-gray-500 text-xs">
+                © 2026 جميع الحقوق محفوظة لمنصة راحل
+            </div>
+
+        </div>
+    </footer>
+
+    <script>
+        lucide.createIcons();
+
+        let isReceiptVerified = false;
+
+        function setupNumericInput(elementId) {
+            const el = document.getElementById(elementId);
+            if (!el) return;
+            el.addEventListener('input', function(e) {
+                this.value = this.value.replace(/[^0-9]/g, '');
+            });
+        }
+
+        function generatePassengerForms() {
+            const container = document.getElementById('passengers-container');
+            const count = parseInt(localStorage.getItem('passengerCount')) || 1;
+            container.innerHTML = ''; 
+
+            for (let i = 1; i <= count; i++) {
+                const passengerHtml = `
+                    <div class="bg-white p-8 md:p-12 rounded-[3.5rem] shadow-2xl shadow-blue-900/5 border border-gray-100 passenger-form-block" data-index="${i}">
+                        <div class="flex items-center gap-4 mb-10 border-b pb-6">
+                            <div class="bg-blue-50 p-3 rounded-2xl text-blue-600">
+                                <i data-lucide="user" class="w-8 h-8"></i>
+                            </div>
+                            <div>
+                                <h2 class="text-2xl font-black text-gray-800">بيانات المسافر ${i}</h2>
+                                <p class="text-gray-400 font-bold text-sm">يرجى إدخال البيانات الرسمية للمسافر رقم ${i}</p>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                            <div class="md:col-span-2 space-y-3">
+                                <label class="font-black text-gray-700 text-sm flex items-center gap-2 mr-2">الاسم الكامل (رباعي) <span class="text-red-500">*</span></label>
+                                <input type="text" id="userName_${i}" class="passenger-name w-full bg-gray-50 border-2 border-gray-100 p-5 rounded-3xl outline-none focus:border-blue-500 focus:bg-white transition-all font-bold text-lg" placeholder="مثال: محمد أحمد علي حسن">
+                                <p id="error-name_${i}" class="error-msg flex items-center gap-1"><i data-lucide="alert-circle" class="w-4 h-4"></i> يرجى إدخال الاسم الرباعي لهذا المسافر</p>
+                            </div>
+
+                            <div class="space-y-3">
+                                <label class="font-black text-gray-700 text-sm flex items-center gap-2 mr-2">الرقم القومي (14 رقم) <span class="text-red-500">*</span></label>
+                                <input type="text" id="nationalId_${i}" inputmode="numeric" maxlength="14" class="passenger-id w-full bg-gray-50 border-2 border-gray-100 p-5 rounded-3xl text-left outline-none focus:border-blue-500 transition-all font-bold text-xl tracking-[4px]" dir="ltr" placeholder="2XXXXXXXXXXXXX">
+                                <p id="error-id_${i}" class="error-msg flex items-center gap-1"><i data-lucide="alert-circle" class="w-4 h-4"></i> الرقم القومي يجب أن يكون 14 رقماً</p>
+                            </div>
+
+                            <div class="space-y-3">
+                                <label class="font-black text-gray-700 text-sm flex items-center gap-2 mr-2">رقم الهاتف <span class="text-red-500">*</span></label>
+                                <input type="text" id="userPhone_${i}" inputmode="numeric" maxlength="11" class="passenger-phone w-full bg-gray-50 border-2 border-gray-100 p-5 rounded-3xl text-left outline-none focus:border-blue-500 transition-all font-bold text-xl tracking-[2px]" dir="ltr" placeholder="01XXXXXXXXX">
+                                <p id="error-phone_${i}" class="error-msg flex items-center gap-1"><i data-lucide="alert-circle" class="w-4 h-4"></i> أدخل رقم موبايل صحيح (11 رقم)</p>
+                            </div>
+                        </div>
+                    </div>
+                `;
+                container.insertAdjacentHTML('beforeend', passengerHtml);
+            }
+            lucide.createIcons();
+            
+            for (let i = 1; i <= count; i++) {
+                setupNumericInput(`nationalId_${i}`);
+                setupNumericInput(`userPhone_${i}`);
+            }
+            setupNumericInput('vfcash-sender');
+            setupNumericInput('cardNumber');
+            setupNumericInput('cardCvv');
+        }
+
+        function updatePaymentUI() {
+            const method = document.querySelector('input[name="payment"]:checked').value;
+            document.getElementById('card-details-form').style.display = (method === 'card') ? 'block' : 'none';
+            document.getElementById('vfcash-info-box').style.display = (method === 'vfcash') ? 'block' : 'none';
+            document.getElementById('sum-payment').innerText = (method === 'card') ? 'بطاقة بنكية' : 'فودافون كاش';
+            document.getElementById('sum-payment').className = (method === 'card') ? 'text-blue-400 font-black' : 'text-red-400 font-black';
+        }
+
+        function loadBookingSummary() {
+            const from = localStorage.getItem('bookingFromName') || "القاهرة";
+            const to = localStorage.getItem('bookingToName') || "الإسكندرية";
+            const passengers = localStorage.getItem('passengerCount') || "1";
+            const date = localStorage.getItem('bookingDate') || "2026-05-01";
+            
+            // --- إضافة كود جلب بيانات العودة ---
+            const isRoundTrip = localStorage.getItem('isRoundTrip') === 'true';
+            const returnDate = localStorage.getItem('returnDate');
+            
+            if(isRoundTrip) {
+                document.getElementById('sum-route').innerText = `${from} ➔ ${to} (ذهاب وعودة)`;
+                document.getElementById('sum-date').innerText = `الذهاب: ${date} | العودة: ${returnDate}`;
+            } else {
+                document.getElementById('sum-route').innerText = `${from} ➔ ${to}`;
+                document.getElementById('sum-date').innerText = `التاريخ المختار: ${date}`;
+            }
+            // -----------------------------------
+            
+            document.getElementById('sum-passengers').innerText = `${passengers} مسافر`;
+            
+            const selectedTrainStr = localStorage.getItem('selectedTrain');
+            if (selectedTrainStr) {
+                const train = JSON.parse(selectedTrainStr);
+                document.getElementById('sum-train-type').innerText = `${train.name} (#${train.id})`;
+                let totalPrice = parseInt(train.price) * parseInt(passengers);
+                
+                // --- مضاعفة السعر لرحلات الذهاب والعودة ---
+                if(isRoundTrip) {
+                    totalPrice *= 2;
+                }
+                // ------------------------------------------
+                
+                document.getElementById('sum-price').innerText = totalPrice.toLocaleString();
+            }
+        }
+
+        document.getElementById('vfcash-receipt').addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            const placeholder = document.getElementById('receipt-placeholder');
+            const previewArea = document.getElementById('receipt-preview-area');
+            const receiptImg = document.getElementById('receipt-img');
+            const statusMsg = document.getElementById('receipt-status-msg');
+            const uploadZone = document.getElementById('receipt-upload-zone');
+            
+            if (file) {
+                document.getElementById('error-receipt').style.display = 'none';
+                uploadZone.classList.remove('input-error');
+
+                const reader = new FileReader();
+                reader.onload = function(event) {
+                    receiptImg.src = event.target.result;
+                    placeholder.classList.add('hidden');
+                    previewArea.classList.remove('hidden');
+                    
+                    isReceiptVerified = false;
+                    statusMsg.innerHTML = '<i class="fas fa-spinner fa-spin"></i> جاري مطابقة بيانات التحويل...';
+                    statusMsg.className = 'flex items-center gap-2 font-bold px-4 py-2 rounded-full bg-orange-100 text-orange-600 verifying-pulse';
+                    uploadZone.classList.add('border-orange-300');
+                    uploadZone.classList.remove('border-red-300', 'border-emerald-400');
+
+                    setTimeout(() => {
+                        isReceiptVerified = true;
+                        statusMsg.innerHTML = '<i data-lucide="check-circle-2" class="w-5 h-5"></i> تم التحقق بنجاح';
+                        statusMsg.className = 'flex items-center gap-2 font-bold px-4 py-2 rounded-full bg-emerald-100 text-emerald-700';
+                        uploadZone.classList.remove('border-orange-300');
+                        uploadZone.classList.add('border-emerald-400', 'bg-emerald-50/30');
+                        lucide.createIcons(); 
+                    }, 2500); 
+                };
+                reader.readAsDataURL(file);
+            }
+        });
+
+        function validateInputs() {
+            let isValid = true;
+            const count = parseInt(localStorage.getItem('passengerCount')) || 1;
+
+            for (let i = 1; i <= count; i++) {
+                const name = document.getElementById(`userName_${i}`);
+                const nid = document.getElementById(`nationalId_${i}`);
+                const phone = document.getElementById(`userPhone_${i}`);
+
+                if (name.value.trim().split(/\s+/).length < 4) {
+                    name.classList.add('input-error');
+                    document.getElementById(`error-name_${i}`).style.display = 'flex';
+                    isValid = false;
+                } else {
+                    name.classList.remove('input-error');
+                    document.getElementById(`error-name_${i}`).style.display = 'none';
+                }
+
+                if (nid.value.length !== 14) {
+                    nid.classList.add('input-error');
+                    document.getElementById(`error-id_${i}`).style.display = 'flex';
+                    isValid = false;
+                } else {
+                    nid.classList.remove('input-error');
+                    document.getElementById(`error-id_${i}`).style.display = 'none';
+                }
+
+                const phoneRegex = /^01[0125][0-9]{8}$/;
+                if (!phoneRegex.test(phone.value)) {
+                    phone.classList.add('input-error');
+                    document.getElementById(`error-phone_${i}`).style.display = 'flex';
+                    isValid = false;
+                } else {
+                    phone.classList.remove('input-error');
+                    document.getElementById(`error-phone_${i}`).style.display = 'none';
+                }
+            }
+
+            const method = document.querySelector('input[name="payment"]:checked').value;
+            if (method === 'vfcash') {
+                const vfSender = document.getElementById('vfcash-sender');
+                if (vfSender.value.length !== 11) {
+                    vfSender.classList.add('input-error');
+                    document.getElementById('error-vfcash').style.display = 'flex';
+                    isValid = false;
+                } else {
+                    vfSender.classList.remove('input-error');
+                    document.getElementById('error-vfcash').style.display = 'none';
+                }
+
+                if (!isReceiptVerified) {
+                    document.getElementById('receipt-upload-zone').classList.add('input-error');
+                    document.getElementById('error-receipt').style.display = 'flex';
+                    isValid = false;
+                } else {
+                    document.getElementById('receipt-upload-zone').classList.remove('input-error');
+                    document.getElementById('error-receipt').style.display = 'none';
+                }
+
+            } else if (method === 'card') {
+                const cardNum = document.getElementById('cardNumber');
+                if (cardNum.value.length !== 16) {
+                    cardNum.classList.add('input-error');
+                    document.getElementById('error-card').style.display = 'flex';
+                    isValid = false;
+                } else {
+                    cardNum.classList.remove('input-error');
+                    document.getElementById('error-card').style.display = 'none';
+                }
+            }
+
+            return isValid;
+        }
+
+        function processFinalStep() {
+            if (validateInputs()) {
+                const count = parseInt(localStorage.getItem('passengerCount')) || 1;
+                const passengersData = [];
+
+                for (let i = 1; i <= count; i++) {
+                    passengersData.push({
+                        name: document.getElementById(`userName_${i}`).value,
+                        nationalId: document.getElementById(`nationalId_${i}`).value,
+                        phone: document.getElementById(`userPhone_${i}`).value
+                    });
+                }
+
+                localStorage.setItem('final_passengers_list', JSON.stringify(passengersData));
+                localStorage.setItem('final_payment_method', document.querySelector('input[name="payment"]:checked').value);
+                
+                window.location.href = "ticket.html";
+            } else {
+                const firstError = document.querySelector('.input-error');
+                if(firstError) {
+                    firstError.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                }
+            }
+        }
+
+        window.onload = () => {
+            generatePassengerForms();
+            updatePaymentUI();
+            loadBookingSummary();
+        };
+
+        document.getElementById('cardExpiry')?.addEventListener('input', function (e) {
+            let v = e.target.value.replace(/\D/g, '');
+            if (v.length > 2) e.target.value = v.substring(0, 2) + '/' + v.substring(2, 4);
+        });
+    </script>
+</body>
+</html>

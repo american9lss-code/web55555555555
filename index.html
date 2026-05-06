@@ -1,0 +1,1035 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>راحل - المنصة الموحدة للنقل والمواصلات</title>
+    
+    <!-- مكتبة Tailwind للتصميم -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- أيقونات FontAwesome -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    
+    <!-- خطوط جوجل (Cairo) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600;700;900&display=swap" rel="stylesheet">
+    
+    <!-- مكتبة Leaflet للخريطة التفاعلية -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin=""/>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+
+    <style>
+        * {
+            font-family: 'Cairo', sans-serif;
+            box-sizing: border-box;
+        }
+
+        body {
+            background-color: #f8fafc;
+            scroll-behavior: smooth;
+        }
+
+        .hero-gradient-overlay {
+            background: linear-gradient(to bottom, rgba(0,0,0,0.4), rgba(0,0,0,0.8));
+        }
+
+        .card-hover {
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .card-hover:hover {
+            transform: translateY(-8px);
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1);
+            cursor: pointer;
+        }
+
+        .active-tab {
+            border-color: #3b82f6 !important;
+            background-color: #eff6ff !important;
+            transform: scale(1.02);
+        }
+
+        .search-appear {
+            animation: slideDown 0.5s ease-out forwards;
+        }
+
+        @keyframes slideDown {
+            from { opacity: 0; transform: translateY(-20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .input-group-custom {
+            background: #f9fafb;
+            border: 2px solid #f1f5f9;
+            border-radius: 1.25rem;
+            padding: 10px 15px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            transition: 0.3s;
+        }
+
+        .input-group-custom:focus-within {
+            border-color: #3b82f6;
+            background: white;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+        }
+        
+        .input-group-error {
+            border-color: #ef4444 !important;
+            animation: shake 0.4s;
+        }
+
+        @keyframes shake {
+            0% { transform: translateX(0); }
+            25% { transform: translateX(-5px); }
+            50% { transform: translateX(5px); }
+            75% { transform: translateX(-5px); }
+            100% { transform: translateX(0); }
+        }
+
+        .stepper-btn {
+            width: 35px;
+            height: 35px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 12px;
+            font-weight: bold;
+            transition: 0.2s;
+            cursor: pointer;
+        }
+
+        .stepper-btn:active { transform: scale(0.9); }
+
+        .uber-path-visual {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: space-between;
+            padding: 15px 0;
+            height: 80%;
+        }
+        
+        .dot-start { width: 12px; height: 12px; border-radius: 50%; background: #3b82f6; border: 2px solid white; box-shadow: 0 0 0 2px #3b82f6; }
+        .dot-end { width: 12px; height: 12px; background: #22c55e; transform: rotate(45deg); }
+        .line-dashed { width: 2px; flex-grow: 1; background-image: linear-gradient(#cbd5e1 50%, rgba(255,255,255,0) 0%); background-position: right; background-size: 2px 10px; background-repeat: repeat-y; margin: 5px 0; }
+        
+        /* Custom Dropdown Scrollbar */
+        .custom-scroll::-webkit-scrollbar { width: 6px; }
+        .custom-scroll::-webkit-scrollbar-track { background: #f1f5f9; border-radius: 8px; }
+        .custom-scroll::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 8px; }
+        .custom-scroll::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+        .disabled-option {
+            opacity: 0.4;
+            pointer-events: none;
+            background-color: #f8fafc;
+        }
+
+        #msg-box {
+            position: fixed; top: 20px; left: 50%; transform: translateX(-50%); padding: 15px 30px; border-radius: 10px;
+            color: white; display: none; z-index: 1000; font-weight: 700; box-shadow: 0 10px 20px rgba(0,0,0,0.2); transition: all 0.3s ease;
+        }
+
+        /* إخفاء أسهم الأرقام من حقل الإدخال المخصص للسعر */
+        .no-spinners::-webkit-outer-spin-button,
+        .no-spinners::-webkit-inner-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+    </style>
+</head>
+<body class="home-page">
+
+    <!-- صندوق الرسائل العام -->
+    <div id="msg-box"></div>
+
+ <nav class="bg-white shadow-md sticky top-0 z-50">
+    <div class="max-w-7xl mx-auto px-4">
+        <div class="flex justify-between items-center h-20">
+            
+            <!-- القسم الأيمن -->
+            <div class="flex items-center gap-10">
+                
+                <!-- اللوجو -->
+                <div class="flex-shrink-0 flex items-center gap-3 cursor-pointer" onclick="showDefaultHero()">
+                    <div class="bg-blue-600 p-1 rounded-lg">
+                        <img src="logo.png" alt="Logo" class="w-10 h-10 object-contain">
+                    </div>
+                    <span class="text-2xl font-black text-blue-600">راحل</span>
+                </div>
+
+                <!-- الروابط -->
+                <div class="hidden md:flex items-center gap-6">
+
+                    <a href="javascript:void(0)" onclick="showDefaultHero()" 
+                       class="text-gray-700 hover:text-blue-600 font-bold px-3 py-2 transition border-b-2 border-transparent hover:border-blue-600">
+                       الرئيسية
+                    </a>
+
+                    <a href="javascript:void(0)" onclick="updateSearchFields('train')" 
+                       class="text-gray-600 hover:text-blue-600 font-bold px-3 py-2 transition">
+                       القطارات
+                    </a>
+
+                    <a href="javascript:void(0)" onclick="updateSearchFields('bus')" 
+                       class="text-gray-600 hover:text-blue-600 font-bold px-3 py-2 transition">
+                       أتوبيسات
+                    </a>
+
+                    <a href="javascript:void(0)" onclick="updateSearchFields('car')" 
+                       class="text-gray-600 hover:text-blue-600 font-bold px-3 py-2 transition">
+                       سيارات ملاكي
+                    </a>
+
+                    <a href="driver-login.html" 
+                       class="text-gray-600 hover:text-blue-600 font-bold px-3 py-2 transition">
+                       انضم كسائق
+                    </a>
+
+                </div>
+            </div>
+
+            <!-- الأزرار -->
+            <div class="hidden md:flex items-center gap-4">
+                <a href="login.html" class="bg-[#2563eb] text-white px-6 py-2.5 rounded-xl font-bold hover:bg-[#1d4ed8] transition">
+                    تسجيل دخول
+                </a>
+                <a href="Create an account.html" class="bg-[#2563eb] text-white px-6 py-2.5 rounded-xl font-bold hover:bg-[#1d4ed8] transition">
+                    إنشاء حساب
+                </a>
+            </div>
+
+        </div>
+    </div>
+</nav>
+
+    <!-- قسم الهيرو -->
+    <header class="relative text-white py-24 md:py-32 px-4 transition-all duration-500" id="booking-section">
+        <div class="absolute inset-0 z-0">
+            <img src="https://images.unsplash.com/photo-1544620347-c4fd4a3d5957?auto=format&fit=crop&q=80&w=2069" class="w-full h-full object-cover" alt="Background">
+            <div class="absolute inset-0 hero-gradient-overlay"></div>
+        </div>
+
+        <div class="max-w-6xl mx-auto text-center relative z-10">
+            <h1 class="text-4xl md:text-6xl font-black mb-6 leading-tight">احجز رحلتك لأي مكان في مصر</h1>
+            <p id="hero-desc" class="text-lg md:text-xl opacity-90 mb-12 font-medium max-w-2xl mx-auto">
+                بنجمعلك كل طرق المواصلات في شاشة واحدة.. قارن واحجز في ثواني بضمان وأمان
+            </p>
+            
+            <div id="search-form-container" class="hidden search-appear bg-white p-6 md:p-10 rounded-[3rem] shadow-2xl text-gray-800 border border-white/20 text-right max-w-5xl mx-auto relative z-20">
+                <div class="mb-8 flex justify-start">
+                    <span id="current-mode-label" class="bg-blue-50 text-blue-700 px-6 py-2 rounded-full text-sm font-black flex items-center gap-2"></span>
+                </div>
+                <div id="dynamic-form-content"></div>
+            </div>
+
+            <div id="start-button-container" class="block mt-10">
+                <a href="#categories-anchor" class="bg-blue-600 text-white px-10 py-4 rounded-2xl font-black text-lg hover:bg-blue-700 transition-all shadow-xl inline-block">
+                    ابدأ رحلتك الآن
+                </a>
+            </div>
+        </div>
+    </header>
+
+    <div id="categories-anchor"></div>
+
+    <!-- قسم الخدمات -->
+    <section class="max-w-7xl mx-auto py-20 px-4">
+        <div class="text-center mb-16">
+            <h2 class="text-3xl font-black text-gray-800 mb-4">اختر وسيلة المواصلات</h2>
+            <div class="w-20 h-1.5 bg-blue-600 mx-auto rounded-full"></div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-10">
+            <div onclick="updateSearchFields('train')" id="card-train" class="bg-white p-10 rounded-[3rem] shadow-sm text-center card-hover border-b-8 border-blue-600">
+                <div class="w-24 h-24 bg-blue-50 rounded-3xl flex items-center justify-center mx-auto mb-8"><i class="fas fa-train text-4xl text-blue-600"></i></div>
+                <h3 class="text-2xl font-black mb-4">القطارات</h3>
+                <p class="text-gray-500 mb-8 font-medium">مواعيد قطارات السكة الحديد (مكيفة، روسي، تالجو)</p>
+                <span class="text-blue-600 font-black">احجز مقعدك<i class="fas fa-arrow-left text-xs mr-2"></i></span>
+            </div>
+
+            <div onclick="updateSearchFields('bus')" id="card-bus" class="bg-white p-10 rounded-[3rem] shadow-sm text-center card-hover border-b-8 border-emerald-500">
+                <div class="w-24 h-24 bg-emerald-50 rounded-3xl flex items-center justify-center mx-auto mb-8"><i class="fas fa-bus text-4xl text-emerald-500"></i></div>
+                <h3 class="text-2xl font-black mb-4">شركات الأتوبيس</h3>
+                <p class="text-gray-500 mb-8 font-medium">جوباص، بلو باص، وسوبر جيت في مكان واحد</p>
+                <span class="text-emerald-500 font-black">استعرض الشركات<i class="fas fa-arrow-left text-xs mr-2"></i></span>
+            </div>
+
+            <div onclick="updateSearchFields('car')" id="card-car" class="bg-white p-10 rounded-[3rem] shadow-sm text-center card-hover border-b-8 border-red-500">
+                <div class="w-24 h-24 bg-red-50 rounded-3xl flex items-center justify-center mx-auto mb-8"><i class="fas fa-car text-4xl text-red-500"></i></div>
+                <h3 class="text-2xl font-black mb-4">سيارات خاصة</h3>
+                <p class="text-gray-500 mb-8 font-medium">سافر مع أصحاب العربيات الملاكي بأمان ووفر تكاليفك</p>
+                <span class="text-red-500 font-black">اطلب رحلتك<i class="fas fa-arrow-left text-xs mr-2"></i></span>
+            </div>
+        </div>
+    </section>
+
+    <!-- قسم السائقين والمميزات -->
+    <section class="max-w-5xl mx-auto px-4 mb-20">
+        <div class="bg-white rounded-3xl shadow-sm border border-gray-100 overflow-hidden flex flex-col md:flex-row">
+            
+            <!-- Call to Action Side (Blue) -->
+            <div class="bg-blue-600 text-white p-8 md:w-1/3 flex flex-col justify-center items-center text-center">
+                <h3 class="text-2xl font-bold mb-4">هل أنت سائق؟</h3>
+                <p class="text-sm opacity-90 mb-6 leading-relaxed">سجل بياناتك، ارفع صورة البطاقة والرخصة وابدأ في استقبال طلبات الحجز وزود دخلك مع "راحل".</p>
+<a href="driver-register.html" 
+   class="bg-white text-blue-600 px-8 py-2 rounded-xl font-bold hover:bg-gray-100 transition inline-block">
+    سجل بياناتك الآن
+</a>            </div>
+
+            <!-- Features Side -->
+            <div class="p-8 md:w-2/3 flex flex-col justify-center bg-white">
+                <h3 class="text-2xl font-bold mb-6 text-right">ليه تحجز مع "راحل"؟</h3>
+                <ul class="space-y-4">
+                    <li class="flex items-center gap-3 justify-start flex-row-reverse">
+                        <span class="text-right">تأمين كامل على بيانات السائقين والركاب</span>
+                        <span class="bg-green-100 text-green-600 p-1 rounded-full text-xs">✓</span>
+                    </li>
+                    <li class="flex items-center gap-3 justify-start flex-row-reverse">
+                        <span class="text-right">دفع كاش أو إلكتروني (فوري، محفظة إلكترونية)</span>
+                        <span class="bg-green-100 text-green-600 p-1 rounded-full text-xs">✓</span>
+                    </li>
+                    
+                </ul>
+            </div>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="bg-gradient-to-b from-[#0f172a] to-[#020617] text-white pt-16 pb-8 px-6">
+        <div class="max-w-6xl mx-auto">
+
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-10 mb-12">
+
+                <!-- اللوجو -->
+                <div>
+                    <div class="flex items-center gap-3 mb-4 cursor-pointer">
+
+                        <!-- لوجو -->
+                        <div class="bg-blue-600 p-2 rounded-xl shadow-lg flex items-center justify-center">
+        <img src="logo.png" alt="logo" class="w-6 h-6 object-contain">
+    </div>
+
+                        <!-- اسم -->
+                        <span class="text-2xl font-black tracking-wide">راحل</span>
+                    </div>
+
+                    <p class="text-gray-400 text-sm leading-relaxed">
+                        المنصة الأولى في مصر التي تجمع كافة وسائل النقل في مكان واحد لتسهيل تجربة سفرك بضمان وأمان سافر مع راحل.
+                    </p>
+                </div>
+
+                <!-- روابط -->
+                <div>
+                    <h4 class="text-blue-400 font-bold mb-4">روابط سريعة</h4>
+                    <ul class="space-y-2 text-gray-400 text-sm">
+                        <li><a href="#" class="hover:text-white transition">عن راحل</a></li>
+                        <li><a href="#" class="hover:text-white transition">الأسئلة الشائعة</a></li>
+                        <li><a href="#" class="hover:text-white transition">سياسة الخصوصية</a></li>
+                        <li><a href="#" class="hover:text-white transition">شروط الاستخدام</a></li>
+                    </ul>
+                </div>
+
+                <!-- خدمات -->
+                <div>
+                    <h4 class="text-blue-400 font-bold mb-4">خدماتنا</h4>
+                    <ul class="space-y-2 text-gray-400 text-sm">
+                        <li> <a href="index.html#booking-section" onclick="updateSearchFields('train')" >حجز القطارات</a></li>
+                        <li> <a href="index.html#booking-section" onclick="updateSearchFields('bus')" >أتوبيسات</a></li>
+                        <li><a href="index.html#booking-section" onclick="updateSearchFields('car')" >السيارات الملاكي</a></li>
+                        
+                    </ul>
+                </div>
+
+                <!-- تواصل -->
+                <div>
+                    <h4 class="text-blue-400 font-bold mb-4">تواصل معنا</h4>
+
+                    <!-- أيقونات -->
+                    <div class="flex gap-3 mb-4">
+                        <a href="https://www.facebook.com/amr.mohammed.502959?locale=ar_AR" class="bg-gray-800 p-3 rounded-full hover:bg-blue-600 transition">
+                            <i class="fab fa-facebook-f"></i>
+                        </a>
+                        <a href="https://wa.me/qr/FZHM6QXH5QPJB1" class="bg-gray-800 p-3 rounded-full hover:bg-green-500 transition">
+                            <i class="fab fa-whatsapp"></i>
+                        </a>
+                        <a href="https://x.com/home" class="bg-gray-800 p-3 rounded-full hover:bg-blue-400 transition">
+                            <i class="fab fa-twitter"></i>
+                        </a>
+                    </div>
+
+                    <p class="text-gray-400 text-sm">📧american9lss@gmail.com</p>
+                    <p class="text-gray-400 text-sm">📞 01064503810</p>
+                </div>
+
+            </div>
+
+            <!-- الحقوق -->
+            <div class="border-t border-gray-800 pt-6 text-center text-gray-500 text-xs">
+                © 2026 جميع الحقوق محفوظة لمنصة راحل
+            </div>
+
+        </div>
+    </footer>
+
+    <!-- نافذة الخريطة التفاعلية (Map Modal) -->
+    <div id="map-modal" class="fixed inset-0 z-[9999] hidden bg-black/60 backdrop-blur-sm flex items-center justify-center p-2 sm:p-4 opacity-0 transition-opacity duration-300">
+        <div class="bg-white rounded-[2rem] w-full max-w-2xl overflow-hidden shadow-2xl flex flex-col transform scale-95 transition-transform duration-300 h-[85vh] sm:h-[70vh]" id="map-modal-content">
+            <!-- الهيدر -->
+            <div class="p-4 sm:p-5 bg-white border-b border-gray-100 flex justify-between items-center z-10 shadow-sm relative">
+                <h3 class="font-black text-xl text-gray-800" id="map-modal-title">تحديد الموقع على الخريطة</h3>
+                <button onclick="closeMap()" class="w-10 h-10 bg-gray-100 rounded-full text-gray-500 hover:text-red-500 hover:bg-red-50 transition-colors flex items-center justify-center">
+                    <i class="fas fa-times text-xl"></i>
+                </button>
+            </div>
+            
+            <!-- حاوية الخريطة -->
+            <div class="relative w-full flex-grow bg-gray-100">
+                <div id="leaflet-map" class="w-full h-full"></div>
+                <!-- دبوس المركز -->
+                <div class="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-full z-[400] pointer-events-none flex flex-col items-center">
+                    <div class="bg-black text-white px-3 py-1 rounded-full text-xs font-bold mb-1 shadow-md" id="map-pin-label">حرك الخريطة</div>
+                    <i class="fas fa-map-marker-alt text-[45px] text-black drop-shadow-md"></i>
+                    <div class="w-2 h-1.5 bg-black/30 rounded-[100%] absolute bottom-[-2px] blur-[1px]"></div>
+                </div>
+                <!-- زر التوجيه لموقعي الحالي -->
+                <button onclick="locateMe()" class="absolute bottom-6 right-6 z-[400] bg-white w-12 h-12 rounded-full shadow-lg border border-gray-200 flex items-center justify-center text-blue-600 hover:bg-blue-50 transition-colors">
+                    <i class="fas fa-crosshairs text-xl"></i>
+                </button>
+            </div>
+
+            <!-- الفوتر -->
+            <div class="p-5 sm:p-6 bg-white z-10 shadow-[0_-10px_20px_rgba(0,0,0,0.05)] flex flex-col gap-4">
+                <div class="flex items-start gap-4 bg-gray-50 p-4 rounded-2xl border border-gray-100">
+                    <div class="w-10 h-10 bg-blue-100 rounded-full flex items-center justify-center flex-shrink-0 mt-1">
+                        <i class="fas fa-map-pin text-blue-600 text-lg"></i>
+                    </div>
+                    <div class="flex flex-col">
+                        <span class="text-xs font-bold text-gray-400 mb-1">العنوان المحدد:</span>
+                        <span class="text-sm sm:text-base font-bold text-gray-800 leading-snug" id="map-address-text">جاري قراءة الموقع...</span>
+                    </div>
+                </div>
+                <button onclick="confirmMapLocation()" class="w-full bg-black text-white font-black py-4 rounded-2xl hover:bg-gray-800 transition-all shadow-lg active:scale-95 flex justify-center items-center gap-2">
+                    تأكيد الموقع <i class="fas fa-check"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- كود الجافاسكريبت والبيانات -->
+    <script>
+        // إعداد البيانات للقوائم المنسدلة الذكية
+        const citiesData = [
+            { id: 'cairo', name: 'القاهرة' }, { id: 'giza', name: 'الجيزة' }, { id: 'alex', name: 'الإسكندرية' },
+            { id: 'qalyubia', name: 'القليوبية' }, { id: 'monufia', name: 'المنوفية' }, { id: 'gharbia', name: 'الغربية' },
+            { id: 'dakahlia', name: 'الدقهلية' }, { id: 'kafr_elsheikh', name: 'كفر الشيخ' }, { id: 'damietta', name: 'دمياط' },
+            { id: 'sharqia', name: 'الشرقية' }, { id: 'beheira', name: 'البحيرة' },
+            { id: 'portsaid', name: 'بورسعيد' }, { id: 'ismailia', name: 'الإسماعيلية' }, { id: 'suez', name: 'السويس' },
+            { id: 'hurghada', name: 'الغردقة' }, { id: 'sharm', name: 'شرم الشيخ' }, { id: 'dahab', name: 'دهب' },
+            { id: 'beni_suef', name: 'بني سويف' }, { id: 'fayoum', name: 'الفيوم' }, { id: 'minya', name: 'المنيا' },
+            { id: 'asyut', name: 'أسيوط' }, { id: 'sohag', name: 'سوهاج' }, { id: 'qena', name: 'قنا' }, 
+            { id: 'luxor', name: 'الأقصر' }, { id: 'aswan', name: 'أسوان' }, { id: 'matrouh', name: 'مطروح' }, { id: 'new_valley', name: 'الوادي الجديد' }
+        ];
+
+        const trainStationsData = [
+            { id: 'cairo_ramses', name: 'القاهرة (محطة مصر - رمسيس)' }, { id: 'giza_st', name: 'الجيزة' }, { id: 'hawamdeya', name: 'الحوامدية' }, { id: 'badrashin', name: 'البدرشين' }, { id: 'ayat', name: 'العياط' },
+            { id: 'alex_st', name: 'الإسكندرية (محطة مصر)' }, { id: 'sidi_gaber', name: 'سيدي جابر' }, { id: 'abu_qir', name: 'أبو قير' }, { id: 'matrouh_st', name: 'مرسى مطروح' },
+            { id: 'banha_st', name: 'بنها' }, { id: 'toukh_st', name: 'طوخ' }, { id: 'quesna_st', name: 'قويسنا' }, { id: 'shebin_st', name: 'شبين الكوم' }, { id: 'birket_elsaba_st', name: 'بركة السبع' },
+            { id: 'tanta_st', name: 'طنطا' }, { id: 'kafr_elzayat_st', name: 'كفر الزيات' }, { id: 'mahalla_st', name: 'المحلة الكبرى' }, { id: 'samanoud_st', name: 'سمنود' },
+            { id: 'etay_elbaroud_st', name: 'إيتاي البارود' }, { id: 'damanhour_st', name: 'دمنهور' }, { id: 'abu_hommos_st', name: 'أبو حمص' }, { id: 'kafr_elsheikh_st', name: 'كفر الشيخ' }, { id: 'desouk_st', name: 'دسوق' },
+            { id: 'mansoura_st', name: 'المنصورة' }, { id: 'talkha_st', name: 'طلخا' }, { id: 'shirbin_st', name: 'شربين' }, { id: 'damietta_st', name: 'دمياط' },
+            { id: 'zagazig_st', name: 'الزقازيق' }, { id: 'minya_alqamh_st', name: 'منيا القمح' }, { id: 'abu_hammad_st', name: 'أبو حماد' }, { id: 'bilbeis_st', name: 'بلبيس' },
+            { id: 'ismailia_st', name: 'الإسماعيلية' }, { id: 'portsaid_st', name: 'بورسعيد' }, { id: 'suez_st', name: 'السويس' },
+            { id: 'wasta_st', name: 'الواسطى' }, { id: 'beni_suef_st', name: 'بني سويف' }, { id: 'biba_st', name: 'ببا' }, { id: 'fashn_st', name: 'الفشن' },
+            { id: 'maghagha_st', name: 'مغاغة' }, { id: 'bani_mazar_st', name: 'بني مزار' }, { id: 'matay_st', name: 'مطاي' }, { id: 'samalout_st', name: 'سمالوط' }, { id: 'minya_st', name: 'المنيا' }, { id: 'abu_qurqas_st', name: 'أبو قرقاص' }, { id: 'mallawi_st', name: 'ملوي' }, { id: 'deir_mawas_st', name: 'دير مواس' },
+            { id: 'dayrout_st', name: 'ديروط' }, { id: 'qusiya_st', name: 'القوصية' }, { id: 'manfalut_st', name: 'منفلوط' }, { id: 'asyut_st', name: 'أسيوط' }, { id: 'abu_tig_st', name: 'أبو تيج' }, { id: 'sedfa_st', name: 'صدفا' },
+            { id: 'tema_st', name: 'طما' }, { id: 'tahta_st', name: 'طهطا' }, { id: 'maragha_st', name: 'المراغة' }, { id: 'sohag_st', name: 'سوهاج' }, { id: 'menshawy_st', name: 'المنشأة' }, { id: 'girga_st', name: 'جرجا' }, { id: 'balyana_st', name: 'البلينا' },
+            { id: 'abu_tesht_st', name: 'أبو تشت' }, { id: 'naga_hammadi_st', name: 'نجع حمادي' }, { id: 'farshout_st', name: 'فرشوط' }, { id: 'qena_st', name: 'قنا' }, { id: 'qus_st', name: 'قوص' },
+            { id: 'luxor_st', name: 'الأقصر' }, { id: 'esna_st', name: 'إسنا' },
+            { id: 'edfu_st', name: 'إدفو' }, { id: 'kom_ombo_st', name: 'كوم أمبو' }, { id: 'daraw_st', name: 'دراو' }, { id: 'aswan_st', name: 'أسوان' }
+        ];
+
+        const busStationsData = [
+            { id: 'abdel_moniem', name: 'عبد المنعم رياض' }, { id: 'almaza', name: 'ألماظة' }, { id: 'nasr_city', name: 'محطة مدينة نصر' }, { id: 'sekka_club', name: 'مكتب نادي السكة' },
+            { id: 'fifth_set', name: 'التجمع الخامس' }, { id: 'hyper_one', name: 'هايبر وان' }, { id: 'aboud_bus', name: 'موقف عبود' }, { id: 'moneeb_bus', name: 'موقف المنيب' }, { id: 'mashaal_bus', name: 'موقف مشعل' },
+            { id: 'moharam_bek', name: 'موقف محرم بك' }, { id: 'sidi_gaber_bus', name: 'موقف سيدي جابر' }, { id: 'mandara_bus', name: 'موقف المندرة' }, { id: 'matrouh_bus', name: 'موقف مطروح' },
+            { id: 'banha_bus', name: 'موقف بنها' }, { id: 'shebin_bus', name: 'موقف شبين الكوم' }, { id: 'tanta_bus', name: 'موقف سبرباي (طنطا)' }, { id: 'damanhour_bus', name: 'موقف دمنهور' },
+            { id: 'mansoura_bus', name: 'موقف المنصورة' }, { id: 'kafr_elsheikh_bus', name: 'موقف كفر الشيخ' }, { id: 'damietta_bus', name: 'موقف دمياط' }, { id: 'zagazig_bus', name: 'موقف الأحرار (الزقازيق)' },
+            { id: 'ismailia_bus', name: 'موقف الإسماعيلية' }, { id: 'portsaid_bus', name: 'موقف بورسعيد' }, { id: 'suez_bus', name: 'موقف السويس' },
+            { id: 'hurghada_bus', name: 'موقف الغردقة' }, { id: 'sharm_bus', name: 'موقف شرم الشيخ' }, { id: 'dahab_bus', name: 'موقف دهب' }, { id: 'tor_bus', name: 'موقف الطور' }, { id: 'porto_sokhna', name: 'بورتو السخنة' },
+            { id: 'beni_suef_bus', name: 'موقف بني سويف' }, { id: 'fayoum_bus', name: 'موقف الفيوم' }, { id: 'minya_bus', name: 'موقف المنيا' }, { id: 'asyut_bus', name: 'موقف أسيوط' },
+            { id: 'sohag_bus', name: 'موقف سوهاج' }, { id: 'qena_bus', name: 'موقف قنا' }, { id: 'luxor_bus', name: 'موقف الأقصر' }, { id: 'aswan_bus', name: 'موقف أسوان' }, { id: 'new_valley_bus', name: 'موقف الخارجة (الوادي الجديد)' }
+        ];
+
+        // غلق القوائم عند النقر خارجها
+        document.addEventListener('click', function(e) {
+            if (!e.target.closest('.custom-select-wrapper')) {
+                document.querySelectorAll('.custom-dropdown-list').forEach(el => el.classList.add('hidden'));
+            }
+        });
+
+        // دوال القوائم الذكية
+        function toggleCustomDropdown(id) {
+            const dropdown = document.getElementById(id + '-dropdown');
+            const isHidden = dropdown.classList.contains('hidden');
+            document.querySelectorAll('.custom-dropdown-list').forEach(el => el.classList.add('hidden'));
+            if (isHidden) {
+                dropdown.classList.remove('hidden');
+                document.getElementById(id + '-search').focus();
+            }
+        }
+
+        function filterCustomOptions(inputId, listId) {
+            let filter = document.getElementById(inputId).value.toLowerCase();
+            let lis = document.getElementById(listId).getElementsByTagName('li');
+            for (let i = 0; i < lis.length; i++) {
+                let txtValue = lis[i].textContent || lis[i].innerText;
+                if (txtValue.toLowerCase().indexOf(filter) > -1) {
+                    lis[i].style.display = "";
+                } else {
+                    lis[i].style.display = "none";
+                }
+            }
+        }
+
+        function selectCustomOption(targetId, value, text, linkedId) {
+            document.getElementById(targetId + '-display').innerText = text;
+            document.getElementById(targetId + '-display').classList.remove('text-gray-400');
+            document.getElementById(targetId + '-display').classList.add('text-gray-800');
+            document.getElementById(targetId + '-value').value = value;
+            document.getElementById(targetId + '-dropdown').classList.add('hidden');
+
+            if (linkedId && linkedId !== 'null') {
+                let listElement = document.getElementById(linkedId + '-list');
+                if (listElement) {
+                    let lis = listElement.getElementsByTagName('li');
+                    for (let i = 0; i < lis.length; i++) {
+                        lis[i].classList.remove('disabled-option');
+                        if (lis[i].getAttribute('data-value') === value) {
+                            lis[i].classList.add('disabled-option');
+                        }
+                    }
+                }
+            }
+        }
+
+        function generateListItems(dataArray, targetId, linkedId) {
+            return dataArray.map(item => {
+                const linkStr = linkedId ? `'${linkedId}'` : 'null';
+                return `<li data-value="${item.id}" class="px-4 py-2 hover:bg-blue-50 cursor-pointer text-sm font-bold text-gray-700 transition-colors" onclick="selectCustomOption('${targetId}', '${item.id}', '${item.name}', ${linkStr})">${item.name}</li>`;
+            }).join('');
+        }
+
+        function buildSearchableDropdown(id, placeholder, dataArray, icon, linkedId = null) {
+            const listHTML = generateListItems(dataArray, id, linkedId);
+            return `
+                <div class="custom-select-wrapper relative w-full">
+                    <div class="flex items-center justify-between px-4 py-3 bg-gray-50 border-2 border-gray-100 rounded-2xl cursor-pointer hover:border-blue-300 transition-all" onclick="toggleCustomDropdown('${id}')">
+                        <div class="flex items-center gap-3 w-full">
+                            <i class="${icon} text-blue-500"></i>
+                            <span id="${id}-display" class="font-bold text-gray-400 truncate w-full select-none">${placeholder}</span>
+                        </div>
+                        <i class="fas fa-chevron-down text-gray-400 text-xs"></i>
+                    </div>
+                    <div id="${id}-dropdown" class="custom-dropdown-list hidden absolute top-full left-0 right-0 mt-2 bg-white border border-gray-200 rounded-xl shadow-xl z-50 overflow-hidden">
+                        <div class="p-2 border-b border-gray-100 sticky top-0 bg-white">
+                            <input type="text" id="${id}-search" placeholder="بحث..." class="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-lg outline-none focus:border-blue-500 text-sm font-bold" onkeyup="filterCustomOptions('${id}-search', '${id}-list')">
+                        </div>
+                        <ul id="${id}-list" class="max-h-52 overflow-y-auto custom-scroll py-1">
+                            ${listHTML}
+                        </ul>
+                    </div>
+                    <input type="hidden" id="${id}-value" value="">
+                </div>
+            `;
+        }
+
+        function buildFusedDropdown(labelRight, labelLeft, idCity, idStation, cities, stations, iconCity, iconStation, linkedStationId = null, linkedCityId = null) {
+            const cityListHTML = generateListItems(cities, idCity, linkedCityId);
+            const stationListHTML = generateListItems(stations, idStation, linkedStationId);
+            
+            return `
+                <div class="mb-2">
+                    <div class="flex justify-between mb-2 px-2">
+                        <label class="text-xs font-black text-gray-500 w-1/2 text-right">${labelLeft}</label>
+                        <label class="text-xs font-black text-gray-500 w-1/2 text-right pr-2">${labelRight}</label>
+                    </div>
+                    <div class="flex flex-row bg-white border-2 border-gray-100 rounded-full shadow-sm relative group focus-within:border-emerald-400 transition-all">
+                        <div class="w-1/2 border-l-2 border-gray-100 relative custom-select-wrapper">
+                            <div class="flex items-center justify-between px-4 py-3 cursor-pointer hover:bg-gray-50 rounded-r-full transition-all" onclick="toggleCustomDropdown('${idCity}')">
+                                <span id="${idCity}-display" class="font-bold text-gray-800 truncate select-none text-sm">اختر المدينة</span>
+                                <i class="${iconCity} text-gray-600"></i>
+                            </div>
+                            <div id="${idCity}-dropdown" class="custom-dropdown-list hidden absolute top-full right-0 mt-2 w-64 bg-white border border-gray-200 rounded-xl shadow-2xl z-50 overflow-hidden">
+                                <div class="p-2 border-b border-gray-100 sticky top-0 bg-white">
+                                    <input type="text" id="${idCity}-search" placeholder="بحث..." class="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-lg outline-none focus:border-emerald-500 text-sm font-bold" onkeyup="filterCustomOptions('${idCity}-search', '${idCity}-list')">
+                                </div>
+                                <ul id="${idCity}-list" class="max-h-48 overflow-y-auto custom-scroll py-1">${cityListHTML}</ul>
+                            </div>
+                            <input type="hidden" id="${idCity}-value" value="">
+                        </div>
+                        <div class="w-1/2 relative custom-select-wrapper">
+                            <div class="flex items-center justify-between px-4 py-3 cursor-pointer hover:bg-gray-50 rounded-l-full transition-all" onclick="toggleCustomDropdown('${idStation}')">
+                                <span id="${idStation}-display" class="font-bold text-gray-800 truncate select-none text-sm">تحديد المحطة الدقيقة</span>
+                                <i class="${iconStation} text-gray-400 text-xs"></i>
+                            </div>
+                            <div id="${idStation}-dropdown" class="custom-dropdown-list hidden absolute top-full left-0 mt-2 w-64 bg-white border border-gray-200 rounded-xl shadow-2xl z-50 overflow-hidden">
+                                <div class="p-2 border-b border-gray-100 sticky top-0 bg-white">
+                                    <input type="text" id="${idStation}-search" placeholder="بحث..." class="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-lg outline-none focus:border-emerald-500 text-sm font-bold" onkeyup="filterCustomOptions('${idStation}-search', '${idStation}-list')">
+                                </div>
+                                <ul id="${idStation}-list" class="max-h-48 overflow-y-auto custom-scroll py-1">${stationListHTML}</ul>
+                            </div>
+                            <input type="hidden" id="${idStation}-value" value="">
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        // إظهار الرسائل
+        function showMessage(text, color) {
+            const box = document.getElementById('msg-box');
+            box.innerText = text; box.style.backgroundColor = color || '#3b82f6'; box.style.display = 'block';
+            setTimeout(() => { box.style.display = 'none'; }, 4000);
+        }
+
+        // إرجاع الشاشة الرئيسية وإخفاء مربع البحث
+        function showDefaultHero() {
+            document.getElementById('search-form-container').classList.add('hidden');
+            document.getElementById('start-button-container').classList.remove('hidden');
+        }
+
+        function getStationName(id, dataArray) {
+            const station = dataArray.find(s => s.id === id);
+            return station ? station.name : id;
+        }
+
+        // إظهار وإخفاء حقل العودة للقطارات والأتوبيسات
+        window.toggleReturnDate = function(mode) {
+            const isRoundTrip = document.querySelector(`input[name="${mode === 'bus' ? 'bus-trip-type' : 'trip-type'}"][value="round-trip"]`).checked;
+            const returnContainer = document.getElementById(`${mode}ReturnDateContainer`);
+            const gridContainer = document.getElementById(`${mode}GridContainer`);
+            
+            if (isRoundTrip) {
+                returnContainer.classList.remove('hidden');
+                gridContainer.classList.remove('md:grid-cols-3');
+                gridContainer.classList.add('md:grid-cols-4');
+            } else {
+                returnContainer.classList.add('hidden');
+                gridContainer.classList.remove('md:grid-cols-4');
+                gridContainer.classList.add('md:grid-cols-3');
+            }
+        };
+
+        // ========================================================
+        // نظام الخريطة التفاعلية (Leaflet + OpenStreetMap)
+        // ========================================================
+        let mapInstance = null;
+        let currentMapInputId = '';
+        let selectedAddress = '';
+        let mapDebounceTimer = null;
+
+        function openMap(inputId, titleText) {
+            currentMapInputId = inputId;
+            document.getElementById('map-modal-title').innerText = 'تحديد ' + titleText;
+            
+            const modal = document.getElementById('map-modal');
+            const content = document.getElementById('map-modal-content');
+            modal.classList.remove('hidden');
+            
+            // إضافة مؤثرات الظهور
+            setTimeout(() => {
+                modal.classList.remove('opacity-0');
+                content.classList.remove('scale-95');
+            }, 10);
+
+            // تهيئة الخريطة مرة واحدة فقط
+            if (!mapInstance) {
+                // تحديد إحداثيات حدود جمهورية مصر العربية
+                const egyptBounds = L.latLngBounds(
+                    [21.5, 24.5], // نقطة أقصى الجنوب الغربي
+                    [32.0, 37.0]  // نقطة أقصى الشمال الشرقي
+                );
+
+                // إحداثيات افتراضية (القاهرة) مع التقييد بحدود مصر
+                mapInstance = L.map('leaflet-map', {
+                    zoomControl: false,
+                    maxBounds: egyptBounds,      // منع السحب خارج مصر
+                    maxBoundsViscosity: 1.0,     // ارتداد قوي عند محاولة سحب الخريطة للخارج
+                    minZoom: 5                   // الحد الأدنى للتصغير لمنع رؤية العالم
+                }).setView([30.0444, 31.2357], 15);
+                
+                L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                    maxZoom: 19,
+                    attribution: '© OpenStreetMap'
+                }).addTo(mapInstance);
+
+                // نقل أزرار التكبير والتصغير
+                L.control.zoom({ position: 'topright' }).addTo(mapInstance);
+
+                // استماع لحركة الخريطة لقراءة العنوان الجديد
+                mapInstance.on('movestart', () => {
+                    document.getElementById('map-pin-label').innerText = 'جاري التحديد...';
+                    document.getElementById('map-address-text').innerText = 'جاري البحث...';
+                });
+
+                mapInstance.on('moveend', () => {
+                    clearTimeout(mapDebounceTimer);
+                    document.getElementById('map-pin-label').innerText = 'تم التحديد';
+                    mapDebounceTimer = setTimeout(fetchAddressFromCenter, 500); 
+                });
+            }
+
+            // تحديث حجم الخريطة بعد إظهار النافذة
+            setTimeout(() => {
+                mapInstance.invalidateSize();
+                fetchAddressFromCenter(); 
+            }, 300);
+        }
+
+        function closeMap() {
+            const modal = document.getElementById('map-modal');
+            const content = document.getElementById('map-modal-content');
+            modal.classList.add('opacity-0');
+            content.classList.add('scale-95');
+            
+            setTimeout(() => {
+                modal.classList.add('hidden');
+            }, 300);
+        }
+
+        function fetchAddressFromCenter() {
+            const center = mapInstance.getCenter();
+            
+            fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${center.lat}&lon=${center.lng}&accept-language=ar`)
+                .then(response => response.json())
+                .then(data => {
+                    if(data && data.address) {
+                        let parts = [];
+                        if (data.address.road) parts.push(data.address.road);
+                        if (data.address.suburb) parts.push(data.address.suburb);
+                        if (data.address.city || data.address.town || data.address.state) parts.push(data.address.city || data.address.town || data.address.state);
+                        
+                        selectedAddress = parts.length > 0 ? parts.join('، ') : data.display_name.split(',').slice(0, 3).join('،');
+                    } else {
+                        selectedAddress = 'موقع غير معروف (' + center.lat.toFixed(4) + ',' + center.lng.toFixed(4) + ')';
+                    }
+                    document.getElementById('map-address-text').innerText = selectedAddress;
+                })
+                .catch(err => {
+                    selectedAddress = 'موقع محدد على الخريطة';
+                    document.getElementById('map-address-text').innerText = selectedAddress;
+                });
+        }
+
+        function confirmMapLocation() {
+            if (currentMapInputId && selectedAddress) {
+                document.getElementById(currentMapInputId).value = selectedAddress;
+            }
+            closeMap();
+        }
+
+        function locateMe() {
+            if (navigator.geolocation) {
+                document.getElementById('map-address-text').innerText = 'جاري تحديد موقعك الجغرافي...';
+                navigator.geolocation.getCurrentPosition(position => {
+                    const lat = position.coords.latitude;
+                    const lng = position.coords.longitude;
+                    mapInstance.setView([lat, lng], 16);
+                }, err => {
+                    alert('يرجى السماح بصلاحيات الموقع.');
+                    document.getElementById('map-address-text').innerText = 'فشل تحديد الموقع';
+                });
+            }
+        }
+
+        // ========================================================
+        // دوال فحص وحفظ البيانات ثم التوجيه للصفحات الخارجية
+        // ========================================================
+
+        // 1. القطارات
+        window.validateTrainSearch = function() {
+            const fromVal = document.getElementById('trainFrom-value').value;
+            const toVal = document.getElementById('trainTo-value').value;
+            const dateInput = document.getElementById('trainDate').value;
+            const passengers = document.querySelector('.pass-count').innerText;
+
+            if (!fromVal || !toVal) {
+                showMessage('يرجى تحديد محطة الانطلاق ومحطة الوصول من القائمة!', '#ef4444');
+                return;
+            }
+
+            if (fromVal === toVal) {
+                showMessage('خطأ: لا يمكن اختيار نفس المحطة للذهاب والعودة!', '#ef4444');
+                return;
+            }
+
+            const isRoundTrip = document.querySelector('input[name="trip-type"][value="round-trip"]').checked;
+            localStorage.setItem('isRoundTrip', isRoundTrip);
+            if (isRoundTrip) {
+                localStorage.setItem('returnDate', document.getElementById('trainReturnDate').value);
+            } else {
+                localStorage.removeItem('returnDate');
+            }
+
+            localStorage.setItem('bookingType', 'train');
+            localStorage.setItem('bookingFromName', getStationName(fromVal, trainStationsData));
+            localStorage.setItem('bookingToName', getStationName(toVal, trainStationsData));
+            localStorage.setItem('bookingDate', dateInput);
+            localStorage.setItem('passengerCount', passengers);
+
+            window.location.href = 'trein.html';
+        }
+
+        // 2. الأتوبيسات
+        window.validateBusSearch = function() {
+            const fromCity = document.getElementById('busFromCity-value').value;
+            const toCity = document.getElementById('busToCity-value').value;
+            const fromStation = document.getElementById('busFromStation-value').value;
+            const toStation = document.getElementById('busToStation-value').value;
+            const dateInput = document.getElementById('travelDate').value;
+            const passengers = document.getElementById('ticketCountDisp').innerText;
+
+            if (!fromCity || !toCity || !fromStation || !toStation) {
+                showMessage('يرجى تحديد المدينة والمحطة للانطلاق والوصول!', '#ef4444');
+                return;
+            }
+
+            if (fromCity === toCity) {
+                showMessage('خطأ: لا يمكن اختيار نفس المدينة!', '#ef4444');
+                return;
+            }
+
+            if (fromStation === toStation) {
+                showMessage('خطأ: لا يمكن اختيار نفس المحطة!', '#ef4444');
+                return;
+            }
+
+            const isRoundTrip = document.querySelector('input[name="bus-trip-type"][value="round-trip"]').checked;
+            localStorage.setItem('isRoundTrip', isRoundTrip);
+            if (isRoundTrip) {
+                localStorage.setItem('returnDate', document.getElementById('busReturnDate').value);
+            } else {
+                localStorage.removeItem('returnDate');
+            }
+
+            localStorage.setItem('bookingType', 'bus');
+            localStorage.setItem('bookingFromCity', citiesData.find(c => c.id === fromCity)?.name);
+            localStorage.setItem('bookingToCity', citiesData.find(c => c.id === toCity)?.name);
+            localStorage.setItem('bookingFromStationName', getStationName(fromStation, busStationsData));
+            localStorage.setItem('bookingToStationName', getStationName(toStation, busStationsData));
+            localStorage.setItem('bookingDate', dateInput);
+            localStorage.setItem('passengerCount', passengers);
+
+            window.location.href = 'bus-results.html';
+        }
+
+        // 3. السيارات الملاكي
+        window.validateCarSearch = function() {
+            const carFrom = document.getElementById('carFrom').value;
+            const carTo = document.getElementById('carTo').value;
+            const carDate = document.getElementById('carDate').value;
+            
+            const carPrice = document.getElementById('carPrice') ? document.getElementById('carPrice').value : '104';
+
+            if (!carFrom || !carTo) { showMessage('يرجى كتابة نقطة الانطلاق ووجهة الوصول!', '#ef4444'); return; }
+            
+            localStorage.setItem('bookingType', 'car');
+            localStorage.setItem('bookingFromName', carFrom);
+            localStorage.setItem('bookingToName', carTo);
+            localStorage.setItem('bookingDate', carDate);
+            localStorage.setItem('bookingPrice', carPrice);
+
+            window.location.href = 'car-results.html';
+        }
+
+        // بناء الحقول عند اختيار الوسيلة
+        window.updateSearchFields = function(mode) {
+            const searchContainer = document.getElementById('search-form-container');
+            const startBtn = document.getElementById('start-button-container');
+            const dynamicForm = document.getElementById('dynamic-form-content');
+            const modeLabel = document.getElementById('current-mode-label');
+
+            startBtn.classList.add('hidden');
+            searchContainer.classList.remove('hidden');
+            
+            const element = document.getElementById('booking-section');
+            const y = element.getBoundingClientRect().top + window.pageYOffset - 80;
+            window.scrollTo({top: y, behavior: 'smooth'});
+
+            document.querySelectorAll('.card-hover').forEach(card => card.classList.remove('active-tab'));
+            const selectedCard = document.getElementById(`card-${mode}`);
+            if (selectedCard) selectedCard.classList.add('active-tab');
+
+            const today = new Date().toISOString().split('T')[0];
+
+            if (mode === 'car') {
+                modeLabel.className = "bg-red-50 text-red-700 px-6 py-2 rounded-full text-sm font-black flex items-center gap-2";
+                modeLabel.innerHTML = `<i class="fas fa-car"></i> طلب رحلة خاصة (ملاكي)`;
+
+                dynamicForm.innerHTML = `
+                    <div class="grid grid-cols-1 md:grid-cols-12 gap-8 items-stretch text-right">
+                        <div class="md:col-span-1 hidden md:flex justify-center">
+                            <div class="uber-path-visual"><div class="dot-start"></div><div class="line-dashed"></div><div class="dot-end"></div></div>
+                        </div>
+                        <div class="md:col-span-8 space-y-6">
+                            <div class="flex flex-col gap-2">
+                                <label class="text-sm font-black text-gray-400 mr-2">نقطة الانطلاق</label>
+                                <div class="flex items-center bg-[#f9fafb] border-2 border-[#f1f5f9] focus-within:border-blue-500 focus-within:bg-white focus-within:shadow-md rounded-[1.25rem] px-2 py-1.5 transition-all">
+                                    <div class="px-3">
+                                        <i class="fas fa-location-dot text-blue-500 text-xl"></i>
+                                    </div>
+                                    <input id="carFrom" placeholder="أين أنت الآن؟ (مثال: المعادي)" class="w-full bg-transparent font-bold outline-none text-lg py-2">
+                                    <button type="button" onclick="openMap('carFrom', 'نقطة الانطلاق')" class="bg-blue-50 hover:bg-blue-100 text-blue-600 w-11 h-11 rounded-[1rem] flex flex-shrink-0 items-center justify-center transition-colors cursor-pointer mr-2 shadow-sm border border-blue-100" title="تحديد من الخريطة">
+                                        <i class="fas fa-map-marked-alt text-lg"></i>
+                                    </button>
+                                </div>
+                            </div>
+                            <div class="flex flex-col gap-2">
+                                <label class="text-sm font-black text-gray-400 mr-2">وجهة الوصول</label>
+                                <div class="flex items-center bg-[#f9fafb] border-2 border-[#f1f5f9] focus-within:border-red-500 focus-within:bg-white focus-within:shadow-md rounded-[1.25rem] px-2 py-1.5 transition-all">
+                                    <div class="px-3">
+                                        <i class="fas fa-map-pin text-red-500 text-xl"></i>
+                                    </div>
+                                    <input id="carTo" placeholder="إلى أين تريد الذهاب؟ (مثال: محطة مصر)" class="w-full bg-transparent font-bold outline-none text-lg py-2">
+                                    <button type="button" onclick="openMap('carTo', 'وجهة الوصول')" class="bg-red-50 hover:bg-red-100 text-red-600 w-11 h-11 rounded-[1rem] flex flex-shrink-0 items-center justify-center transition-colors cursor-pointer mr-2 shadow-sm border border-red-100" title="تحديد من الخريطة">
+                                        <i class="fas fa-map-marked-alt text-lg"></i>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="md:col-span-3 flex flex-col justify-between gap-4">
+                            <div class="flex flex-col gap-2">
+                                <label class="text-sm font-black text-gray-400 mr-2">تاريخ السفر</label>
+                                <div class="input-group-custom">
+                                    <i class="fas fa-calendar-day text-orange-500"></i>
+                                    <input type="date" id="carDate" min="${today}" value="${today}" class="w-full bg-transparent font-bold outline-none cursor-pointer">
+                                </div>
+                            </div>
+
+                            <div class="bg-[#1e1e1e] rounded-[28px] p-6 w-full flex flex-col justify-center shadow-xl border border-[#2e2e2e] my-2">
+                                <label class="text-center text-[#9ca3af] text-sm font-bold mb-5 tracking-wide">السعر المقترح للمشوار (قابل للتعديل)</label>
+                                
+                                <div class="flex items-center justify-center w-full gap-4">
+                                    <button type="button" onclick="let input=document.getElementById('carPrice'); let val=parseInt(input.value||0)-5; if(val<10) val=10; input.value=val;" class="flex-shrink-0 w-[48px] h-[48px] rounded-full bg-[#333333] text-white flex items-center justify-center text-2xl hover:bg-[#4a4a4a] transition-all shadow-md active:scale-95 pb-1">−</button>
+
+                                    <div class="w-[130px] bg-transparent border-2 border-[#404040] focus-within:border-[#eab308] focus-within:bg-[#252525] rounded-[20px] flex items-center justify-center px-2 py-2.5 transition-all cursor-text" onclick="document.getElementById('carPrice').focus()" dir="ltr">
+                                        <span class="text-[#9ca3af] font-black text-[13px] mr-1 mt-0.5">EGP</span>
+                                        <input type="number" id="carPrice" value="104" min="10" placeholder="0" class="bg-transparent text-white text-[24px] font-black text-center w-[55px] outline-none no-spinners p-0" style="-moz-appearance: textfield;">
+                                    </div>
+
+                                    <button type="button" onclick="let input=document.getElementById('carPrice'); input.value=parseInt(input.value||0)+5;" class="flex-shrink-0 w-[48px] h-[48px] rounded-full bg-[#333333] text-white flex items-center justify-center text-2xl hover:bg-[#4a4a4a] transition-all shadow-md active:scale-95 pb-1">+</button>
+                                </div>
+                                
+                                <span class="text-[#6b7280] text-[11px] mt-4 font-bold text-center">الأجر المقترح من المنصة: 101 EGP</span>
+                            </div>
+
+                            <button onclick="validateCarSearch()" class="w-full bg-black hover:bg-gray-900 text-white font-black py-4 rounded-[22px] shadow-lg transition-all flex items-center justify-center gap-3 text-xl">
+                                اطلب الآن <i class="fas fa-bolt text-yellow-400"></i>
+                            </button>
+                        </div>
+                    </div>`;
+            } else if (mode === 'bus') {
+                modeLabel.className = "bg-emerald-50 text-emerald-700 px-6 py-2 rounded-full text-sm font-black flex items-center gap-2";
+                modeLabel.innerHTML = `<i class="fas fa-bus"></i> تخصيص المسار والمحطات (أتوبيسات)`;
+
+                dynamicForm.innerHTML = `
+                    <div class="space-y-6 text-right">
+                        <div class="flex items-center gap-6 justify-center md:justify-start">
+                            <label class="flex items-center gap-2 cursor-pointer font-bold text-gray-700">
+                                <input type="radio" name="bus-trip-type" value="one-way" checked class="w-5 h-5 accent-emerald-600" onchange="toggleReturnDate('bus')"> ذهاب فقط
+                            </label>
+                            <label class="flex items-center gap-2 cursor-pointer font-bold text-gray-700">
+                                <input type="radio" name="bus-trip-type" value="round-trip" class="w-5 h-5 accent-emerald-600" onchange="toggleReturnDate('bus')"> ذهاب وعودة 
+                            </label>
+                        </div>
+
+                        <div class="flex flex-col gap-4">
+                            ${buildFusedDropdown('السفر من المدينة', 'السفر من المحطة', 'busFromCity', 'busFromStation', citiesData, busStationsData, 'fas fa-map-marker-alt', 'fas fa-caret-down', 'busToStation', 'busToCity')}
+                            ${buildFusedDropdown('وصول الى مدينة', 'وصول الى محطة', 'busToCity', 'busToStation', citiesData, busStationsData, 'fas fa-map-marker-alt', 'fas fa-caret-down', 'busFromStation', 'busFromCity')}
+                        </div>
+
+                        <div id="busGridContainer" class="grid grid-cols-1 md:grid-cols-3 gap-8 items-end mt-4 transition-all">
+                            <div class="flex flex-col gap-2">
+                                <label class="text-xs font-black text-gray-400 mr-2">تاريخ الذهاب</label>
+                                <div class="input-group-custom justify-between border-2 border-gray-100 rounded-2xl bg-gray-50"><input type="date" id="travelDate" min="${today}" value="${today}" class="w-full bg-transparent font-bold outline-none cursor-pointer"><i class="fa-solid fa-calendar-days text-gray-400"></i></div>
+                            </div>
+                            
+                            <div id="busReturnDateContainer" class="flex flex-col gap-2 hidden">
+                                <label class="text-xs font-black text-gray-400 mr-2">تاريخ العودة</label>
+                                <div class="input-group-custom justify-between border-2 border-gray-100 rounded-2xl bg-gray-50"><input type="date" id="busReturnDate" min="${today}" value="${today}" class="w-full bg-transparent font-bold outline-none cursor-pointer"><i class="fa-solid fa-calendar-days text-gray-400"></i></div>
+                            </div>
+
+                            <div class="flex flex-col gap-2 text-center">
+                                <label class="text-xs font-black text-gray-400">عدد التذاكر</label>
+                                <div class="flex items-center justify-between bg-gray-50 border-2 border-gray-100 rounded-2xl p-2 px-4">
+                                    <button type="button" onclick="let s = this.parentNode.querySelector('#ticketCountDisp'); s.innerText = parseInt(s.innerText)+1" class="stepper-btn bg-emerald-500 text-white">+</button>
+                                    <span id="ticketCountDisp" class="font-black text-xl">1</span>
+                                    <button type="button" onclick="let s = this.parentNode.querySelector('#ticketCountDisp'); if(parseInt(s.innerText)>1) s.innerText = parseInt(s.innerText)-1" class="stepper-btn bg-emerald-100 text-emerald-600">-</button>
+                                </div>
+                            </div>
+                            <button onclick="validateBusSearch()" class="w-full bg-emerald-600 text-white font-black py-4 rounded-2xl shadow-lg flex items-center justify-center gap-3 text-lg transition-all hover:bg-emerald-700">
+                                ابحث عن أتوبيس <i class="fas fa-search text-sm"></i>
+                            </button>
+                        </div>
+                    </div>`;
+            } else {
+                modeLabel.className = "bg-blue-50 text-blue-700 px-6 py-2 rounded-full text-sm font-black flex items-center gap-2";
+                modeLabel.innerHTML = `<i class="fas fa-train"></i> حجز قطارات`;
+
+                dynamicForm.innerHTML = `
+                    <div class="space-y-8 text-right">
+                        <div class="flex items-center gap-6 justify-center md:justify-start">
+                            <label class="flex items-center gap-2 cursor-pointer font-bold text-gray-700">
+                                <input type="radio" name="trip-type" value="one-way" checked class="w-5 h-5 accent-blue-600" onchange="toggleReturnDate('train')"> ذهاب فقط
+                            </label>
+                            <label class="flex items-center gap-2 cursor-pointer font-bold text-gray-700">
+                                <input type="radio" name="trip-type" value="round-trip" class="w-5 h-5 accent-blue-600" onchange="toggleReturnDate('train')"> ذهاب وعودة 
+                            </label>
+                        </div>
+
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                            <div class="flex flex-col gap-2">
+                                <label class="text-xs font-black text-gray-400 mr-2">من المحطة</label>
+                                ${buildSearchableDropdown('trainFrom', 'اختر محطة الانطلاق...', trainStationsData, 'fas fa-train', 'trainTo')}
+                            </div>
+                            <div class="flex flex-col gap-2">
+                                <label class="text-xs font-black text-gray-400 mr-2">إلى المحطة</label>
+                                ${buildSearchableDropdown('trainTo', 'اختر محطة الوصول...', trainStationsData, 'fas fa-map-pin', 'trainFrom')}
+                            </div>
+                        </div>
+
+                        <div id="trainGridContainer" class="grid grid-cols-1 md:grid-cols-3 gap-8 items-end transition-all">
+                            <div class="flex flex-col gap-2">
+                                <label class="text-xs font-black text-gray-400 mr-2">تاريخ الذهاب</label>
+                                <div class="input-group-custom justify-between border-2 border-gray-100 rounded-2xl bg-gray-50"><input type="date" id="trainDate" min="${today}" value="${today}" class="w-full bg-transparent font-bold outline-none cursor-pointer"><i class="fas fa-calendar-alt text-gray-400"></i></div>
+                            </div>
+                            
+                            <div id="trainReturnDateContainer" class="flex flex-col gap-2 hidden">
+                                <label class="text-xs font-black text-gray-400 mr-2">تاريخ العودة</label>
+                                <div class="input-group-custom justify-between border-2 border-gray-100 rounded-2xl bg-gray-50"><input type="date" id="trainReturnDate" min="${today}" value="${today}" class="w-full bg-transparent font-bold outline-none cursor-pointer"><i class="fas fa-calendar-alt text-gray-400"></i></div>
+                            </div>
+
+                            <div class="flex flex-col gap-2 text-center">
+                                <label class="text-xs font-black text-gray-400">عدد المسافرين</label>
+                                <div class="flex items-center justify-between bg-gray-50 border-2 border-gray-100 rounded-2xl p-2 px-4">
+                                    <button type="button" onclick="let s = this.parentNode.querySelector('.pass-count'); s.innerText = parseInt(s.innerText)+1" class="stepper-btn bg-blue-500 text-white">+</button>
+                                    <span class="pass-count font-black text-xl">1</span>
+                                    <button type="button" onclick="let s = this.parentNode.querySelector('.pass-count'); if(parseInt(s.innerText)>1) s.innerText = parseInt(s.innerText)-1" class="stepper-btn bg-blue-100 text-blue-600">-</button>
+                                </div>
+                            </div>
+                            <button type="button" onclick="validateTrainSearch()" class="w-full bg-blue-600 text-white font-black py-4 rounded-2xl shadow-lg flex items-center justify-center gap-3 text-lg hover:bg-blue-700 transition-all">
+                                أعرض الرحلات <i class="fas fa-search text-sm"></i>
+                            </button>
+                        </div>
+                    </div>`;
+            }
+        }
+        
+    </script>
+</body>
+</html>

@@ -1,0 +1,482 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>نتائج السيارات الملاكي | راحل</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <!-- Google Fonts (Cairo) -->
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600;700;900&display=swap" rel="stylesheet">
+    
+    <style>
+        * { font-family: 'Cairo', sans-serif; box-sizing: border-box; }
+        body { background-color: #f8fafc; scroll-behavior: smooth; }
+
+        .hero-overlay {
+            background: linear-gradient(to bottom, rgba(15, 23, 42, 0.7), rgba(15, 23, 42, 0.95));
+        }
+
+        .car-card {
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            border-right: 6px solid transparent;
+        }
+        .car-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1);
+            border-right-color: #ef4444; /* لون أحمر مميز للسيارات */
+        }
+
+        .driver-avatar {
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            object-fit: cover;
+            border: 4px solid white;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+        }
+
+        .seat-icon { color: #cbd5e1; }
+        .seat-icon.available { color: #10b981; } /* أخضر للمقعد المتاح */
+
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- النافبار -->
+     <nav class="bg-white shadow-md sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-4">
+            <div class="flex justify-between items-center h-20">
+                
+                <!-- القسم الأيمن: الشعار والقائمة -->
+                <div class="flex items-center space-x-reverse space-x-8">
+                    <!-- الشعار -->
+                    <div class="flex-shrink-0 flex items-center gap-3 cursor-pointer" onclick="showDefaultHero()">
+                        <div class="bg-blue-600 p-1 rounded-lg">
+                            <img src="logo.png" alt="Logo" class="w-10 h-10 object-contain">
+                        </div>
+                        <span class="text-2xl font-black text-blue-600">راحل</span>
+                    </div>
+
+                    <!-- روابط التنقل -->
+                    <div class="hidden md:flex space-x-reverse space-x-6">
+                        <a href="index.html" onclick="showDefaultHero()" 
+                           class="text-gray-700 hover:text-blue-600 font-bold px-3 py-2 transition border-b-2 border-transparent hover:border-blue-600">
+                            الرئيسية
+                        </a>
+                        <a href="index.html#booking-section" onclick="updateSearchFields('train')" 
+                           class="text-gray-600 hover:text-blue-600 font-bold px-3 py-2 transition">
+                            القطارات
+                        </a>
+                        <a href="index.html#booking-section" onclick="updateSearchFields('bus')" 
+                           class="text-gray-600 hover:text-blue-600 font-bold px-3 py-2 transition">
+                            أتوبيسات
+                        </a>
+                        <a href="index.html#booking-section" onclick="updateSearchFields('car')" 
+                           class="text-gray-600 hover:text-blue-600 font-bold px-3 py-2 transition">
+                            سيارات ملاكي
+                        </a>
+                        <a href="driver-login.html" 
+                           class="text-gray-600 hover:text-blue-600 font-bold px-3 py-2 transition">
+                            انضم كسائق
+                        </a>
+                    </div>
+                </div>
+
+
+
+
+                
+
+                <!-- القسم الأيسر: أزرار تسجيل الدخول الموحدة -->
+                <div class="hidden md:flex items-center space-x-reverse space-x-4">
+                    
+                    <!-- زر تسجيل دخول: أصبح الآن خلفية زرقاء مثل زر الإنشاء -->
+                    <a href="login.html" 
+                       class="bg-[#2563eb] text-white px-6 py-2.5 rounded-xl font-bold hover:bg-[#1d4ed8] shadow-sm hover:shadow-lg transition-all duration-300">
+                        تسجيل دخول
+                    </a>
+
+                    <!-- زر إنشاء حساب: مطابق تماماً -->
+                    <a href="Create an account.html" 
+                       class="bg-[#2563eb] text-white px-6 py-2.5 rounded-xl font-bold hover:bg-[#1d4ed8] shadow-sm hover:shadow-lg transition-all duration-300">
+                        إنشاء حساب
+                    </a>
+
+                </div>
+
+            </div>
+        </div>
+    </nav>
+    <!-- الهيرو لعرض المسار -->
+    <header class="relative text-white py-16 px-6 overflow-hidden">
+        <div class="absolute inset-0 z-0">
+            <img src="https://images.unsplash.com/photo-1449965408869-eaa3f722e40d?auto=format&fit=crop&q=80&w=2070" class="w-full h-full object-cover" alt="Car driving">
+            <div class="absolute inset-0 hero-overlay"></div>
+        </div>
+
+        <div class="max-w-5xl mx-auto relative z-10 text-center">
+            <div class="inline-flex bg-red-500/20 text-red-100 px-4 py-2 rounded-full mb-6 items-center gap-2 border border-red-500/30">
+                <i class="fas fa-car"></i>
+                <span class="font-bold text-sm uppercase tracking-wider">مشاركة رحلات ملاكي</span>
+            </div>
+            
+            <div class="flex flex-col md:flex-row items-center justify-center gap-4 md:gap-8 bg-white/10 backdrop-blur-md p-6 rounded-3xl border border-white/20">
+                <div class="text-center md:text-right flex-1">
+                    <p class="text-gray-400 text-xs font-bold uppercase mb-1">نقطة الانطلاق</p>
+                    <h2 id="from-display" class="text-2xl md:text-3xl font-black text-white">...</h2>
+                </div>
+                
+                <div class="flex flex-col items-center px-4">
+                    <div class="flex items-center gap-2 text-red-400">
+                        <div class="w-3 h-3 rounded-full bg-blue-500 border-2 border-white"></div>
+                        <div class="w-16 md:w-32 h-[2px] border-t-2 border-dashed border-gray-400"></div>
+                        <i class="fas fa-car text-xl"></i>
+                        <div class="w-16 md:w-32 h-[2px] border-t-2 border-dashed border-gray-400"></div>
+                        <div class="w-3 h-3 rounded-full bg-red-500 border-2 border-white"></div>
+                    </div>
+                    <p id="date-display" class="text-sm font-bold text-gray-300 mt-3 bg-slate-800/50 px-4 py-1 rounded-full">...</p>
+                </div>
+
+                <div class="text-center md:text-left flex-1">
+                    <p class="text-gray-400 text-xs font-bold uppercase mb-1">وجهة الوصول</p>
+                    <h2 id="to-display" class="text-2xl md:text-3xl font-black text-white">...</h2>
+                </div>
+            </div>
+            
+            <!-- عرض السعر الذي طلبه الراكب -->
+            <div class="mt-6 flex justify-center">
+                <div class="bg-yellow-500 text-yellow-900 px-6 py-2 rounded-full font-bold shadow-lg flex items-center gap-2">
+                    <i class="fas fa-coins"></i> السعر المقترح من قبلك: <span id="requested-price-display">...</span> ج.م
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-5xl mx-auto px-4 py-12">
+        <!-- عنوان القسم -->
+        <div class="flex justify-between items-end mb-8 border-b border-gray-200 pb-4">
+            <div>
+                <h3 class="text-2xl font-black text-gray-800">عروض السائقين</h3>
+                <p class="text-gray-500 font-bold text-sm mt-1">السائقون المتاحون مرتبون حسب وقت التحرك، وأسعارهم مبنية على طلبك.</p>
+            </div>
+            <div class="text-gray-400 font-bold text-sm">
+                <span id="results-count" class="text-red-500 font-black text-lg">0</span> رحلة
+            </div>
+        </div>
+
+        <!-- قائمة الرحلات (نظام زمني متسلسل) -->
+        <div id="cars-list" class="relative space-y-6 md:space-y-10"></div>
+    </main>
+
+       <!-- Footer -->
+
+<footer class="bg-gradient-to-b from-[#0f172a] to-[#020617] text-white pt-16 pb-8 px-6">
+    <div class="max-w-6xl mx-auto">
+
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-10 mb-12">
+
+            <!-- اللوجو -->
+            <div>
+                <div class="flex items-center gap-3 mb-4 cursor-pointer">
+
+                    <!-- لوجو -->
+                    <div class="bg-blue-600 p-2 rounded-xl shadow-lg flex items-center justify-center">
+    <img src="logo.png" alt="logo" class="w-6 h-6 object-contain">
+</div>
+
+                    <!-- اسم -->
+                    <span class="text-2xl font-black tracking-wide">راحل</span>
+                </div>
+
+                <p class="text-gray-400 text-sm leading-relaxed">
+                    المنصة الأولى في مصر التي تجمع كافة وسائل النقل في مكان واحد لتسهيل تجربة سفرك بضمان وأمان سافر مع راحل.
+                </p>
+            </div>
+
+            <!-- روابط -->
+            <div>
+                <h4 class="text-blue-400 font-bold mb-4">روابط سريعة</h4>
+                <ul class="space-y-2 text-gray-400 text-sm">
+                    <li><a href="#" class="hover:text-white transition">عن راحل</a></li>
+                    <li><a href="#" class="hover:text-white transition">الأسئلة الشائعة</a></li>
+                    <li><a href="#" class="hover:text-white transition">سياسة الخصوصية</a></li>
+                    <li><a href="#" class="hover:text-white transition">شروط الاستخدام</a></li>
+                </ul>
+            </div>
+
+            <!-- خدمات -->
+            <div>
+                <h4 class="text-blue-400 font-bold mb-4">خدماتنا</h4>
+                <ul class="space-y-2 text-gray-400 text-sm">
+                    <li> <a href="index.html#booking-section" onclick="updateSearchFields('train')" >حجز القطارات</a></li>
+                    <li> <a href="index.html#booking-section" onclick="updateSearchFields('bus')" >أتوبيسات</a></li>
+                    <li><a href="index.html#booking-section" onclick="updateSearchFields('car')" >السيارات الملاكي</a></li>
+                    
+                </ul>
+            </div>
+
+            <!-- تواصل -->
+            <div>
+                <h4 class="text-blue-400 font-bold mb-4">تواصل معنا</h4>
+
+                <!-- أيقونات -->
+                <div class="flex gap-3 mb-4">
+                    <a href="https://www.facebook.com/amr.mohammed.502959?locale=ar_AR" class="bg-gray-800 p-3 rounded-full hover:bg-blue-600 transition">
+                        <i class="fab fa-facebook-f"></i>
+                    </a>
+                    <a href="https://wa.me/qr/FZHM6QXH5QPJB1" class="bg-gray-800 p-3 rounded-full hover:bg-green-500 transition">
+                        <i class="fab fa-whatsapp"></i>
+                    </a>
+                    <a href="https://x.com/home" class="bg-gray-800 p-3 rounded-full hover:bg-blue-400 transition">
+                        <i class="fab fa-twitter"></i>
+                    </a>
+                </div>
+
+                <p class="text-gray-400 text-sm">📧american9lss@gmail.com</p>
+                <p class="text-gray-400 text-sm">📞 01064503810</p>
+            </div>
+
+        </div>
+
+        <!-- الحقوق -->
+        <div class="border-t border-gray-800 pt-6 text-center text-gray-500 text-xs">
+            © 2026 جميع الحقوق محفوظة لمنصة راحل
+        </div>
+
+    </div>
+</footer>
+
+    <script>
+        // دالة لترتيب الرحلات زمنياً لإنشاء الخط الزمني بشكل منطقي
+        function sortRidesByTime(rides) {
+            return rides.sort((a, b) => {
+                let parseTime = (t) => {
+                    let [time, modifier] = t.split(' ');
+                    let [hours, minutes] = time.split(':');
+                    if (hours === '12') hours = '00';
+                    if (modifier === 'م') hours = parseInt(hours, 10) + 12;
+                    return parseInt(hours, 10) * 60 + parseInt(minutes, 10);
+                };
+                return parseTime(a.time) - parseTime(b.time);
+            });
+        }
+
+        function renderStars(rating) {
+            let stars = '';
+            for(let i=1; i<=5; i++) {
+                if(i <= Math.floor(rating)) stars += '<i class="fas fa-star text-yellow-400"></i>';
+                else if (i - rating <= 0.5) stars += '<i class="fas fa-star-half-alt text-yellow-400"></i>';
+                else stars += '<i class="far fa-star text-gray-300"></i>';
+            }
+            return stars;
+        }
+
+        function renderSeats(total, available) {
+            let seatsHtml = '';
+            const booked = total - available;
+            
+            // المقاعد المتاحة (باللون الأخضر)
+            for(let i=0; i<available; i++) {
+                seatsHtml += '<i class="fas fa-couch seat-icon available text-lg" title="مقعد متاح"></i>';
+            }
+            // المقاعد المحجوزة (باللون الرمادي)
+            for(let i=0; i<booked; i++) {
+                seatsHtml += '<i class="fas fa-user text-gray-300 text-lg" title="محجوز"></i>';
+            }
+            return seatsHtml;
+        }
+
+        function renderCarsList(basePrice) {
+            
+            // تعديل الأسعار الوهمية بناءً على السعر المطلوب من الراكب (basePrice)
+            // السائق الأول قد يقبل بنفس السعر، الثاني قد يطلب أعلى بقليل، والثالث أقل
+            const carRidesData = [
+                {
+                    id: 103,
+                    driverName: "كريم حسن",
+                    rating: 4.5,
+                    reviews: 56,
+                    driverImage: "https://randomuser.me/api/portraits/men/85.jpg",
+                    carModel: "نيسان صني",
+                    carColor: "أبيض",
+                    carYear: "2019",
+                    time: "01:15 م",
+                    pricePerSeat: parseInt(basePrice) + 10, // سعر أعلى بـ 10
+                    totalSeats: 4,
+                    availableSeats: 3,
+                    notes: "مساحة شنطة كبيرة"
+                },
+                {
+                    id: 101,
+                    driverName: "أحمد محمود",
+                    rating: 4.8,
+                    reviews: 124,
+                    driverImage: "https://randomuser.me/api/portraits/men/32.jpg",
+                    carModel: "هيونداي إلنترا",
+                    carColor: "فضّي",
+                    carYear: "2021",
+                    time: "08:30 ص",
+                    pricePerSeat: parseInt(basePrice), // نفس السعر المطلوب
+                    totalSeats: 4,
+                    availableSeats: 2,
+                    notes: "ممنوع التدخين - تكييف يعمل"
+                },
+                {
+                    id: 102,
+                    driverName: "مصطفى كمال",
+                    rating: 4.9,
+                    reviews: 89,
+                    driverImage: "https://randomuser.me/api/portraits/men/44.jpg",
+                    carModel: "كيا سيراتو",
+                    carColor: "أسود",
+                    carYear: "2023",
+                    time: "10:00 ص",
+                    pricePerSeat: parseInt(basePrice) - 5, // سعر أقل بـ 5
+                    totalSeats: 3,
+                    availableSeats: 1,
+                    notes: "رحلة سريعة - لا يوجد توقف"
+                }
+            ];
+
+            const container = document.getElementById('cars-list');
+            document.getElementById('results-count').innerText = carRidesData.length;
+
+            if(carRidesData.length === 0) {
+                container.innerHTML = `
+                    <div class="text-center py-20 bg-white rounded-3xl border border-gray-100">
+                        <i class="fas fa-car-crash text-gray-200 text-6xl mb-4"></i>
+                        <h3 class="text-xl font-black text-gray-600">لا توجد سيارات متاحة في هذا المسار حالياً</h3>
+                    </div>`;
+                return;
+            }
+
+            // ترتيب الرحلات لعمل نظام زمني متسلسل
+            const sortedRides = sortRidesByTime([...carRidesData]);
+
+            // إدراج الخط الزمني المتقطع في الخلفية
+            container.innerHTML = `
+                <div class="absolute top-10 bottom-10 right-[39px] md:right-[47px] border-r-2 border-dashed border-gray-300 z-0"></div>
+            `;
+
+            sortedRides.forEach((ride, index) => {
+                
+                // تحديد لون السعر حسب مطابقته لطلب الراكب
+                let priceColorClass = "text-emerald-600"; // افتراضي (أقل أو يساوي)
+                let priceIcon = '<i class="fas fa-check-circle text-emerald-500 text-sm ml-1"></i>';
+                
+                if (ride.pricePerSeat > parseInt(basePrice)) {
+                    priceColorClass = "text-orange-500"; // أعلى من الطلب
+                    priceIcon = '<i class="fas fa-arrow-up text-orange-400 text-xs ml-1"></i>';
+                }
+
+                const card = `
+                    <div class="flex items-start gap-3 md:gap-6 relative z-10" style="animation: slideUp 0.5s ease-out ${index * 0.15}s forwards; opacity: 0;">
+                        
+                        <!-- مؤشر الخط الزمني والوقت -->
+                        <div class="flex flex-col items-center shrink-0 pt-6 w-20 md:w-24">
+                            <div class="w-10 h-10 md:w-12 md:h-12 bg-white rounded-full border-4 border-red-500 flex items-center justify-center shadow-md z-10 relative">
+                                <i class="fas fa-car-side text-red-500 text-xs md:text-sm"></i>
+                            </div>
+                            <div class="mt-2 bg-red-50 border border-red-100 text-red-700 text-[10px] md:text-xs font-black px-2 py-1 md:px-3 rounded-full whitespace-nowrap shadow-sm">
+                                ${ride.time}
+                            </div>
+                        </div>
+
+                        <!-- كارت السائق -->
+                        <div class="flex-1 bg-white rounded-3xl overflow-hidden car-card shadow-sm border border-gray-100 flex flex-col md:flex-row items-stretch">
+                            
+                            <!-- بيانات السائق -->
+                            <div class="p-6 md:w-1/4 bg-gray-50 flex flex-col items-center justify-center text-center border-l border-gray-100">
+                                <img src="${ride.driverImage}" alt="${ride.driverName}" class="driver-avatar mb-3">
+                                <h4 class="font-black text-gray-800 text-lg">${ride.driverName}</h4>
+                                <div class="flex items-center gap-1 text-sm mt-1">
+                                    <span class="font-bold text-gray-600">${ride.rating}</span>
+                                    <div class="text-xs">${renderStars(ride.rating)}</div>
+                                    <span class="text-xs text-gray-400">(${ride.reviews})</span>
+                                </div>
+                            </div>
+
+                            <!-- بيانات السيارة والمقاعد -->
+                            <div class="p-6 md:w-1/2 flex flex-col justify-center">
+                                <div class="flex justify-between items-start mb-4">
+                                    <div>
+                                        <h3 class="text-xl font-black text-gray-800 flex items-center gap-2">
+                                            <i class="fas fa-car-side text-red-500"></i> ${ride.carModel} <span class="text-sm font-bold text-gray-400">(${ride.carYear})</span>
+                                        </h3>
+                                        <p class="text-sm font-bold text-gray-500 mt-1">اللون: ${ride.carColor}</p>
+                                    </div>
+                                    <div class="text-left hidden md:block">
+                                        <p class="text-xs font-black text-gray-400 uppercase mb-1">وقت التحرك</p>
+                                        <p class="text-xl font-black text-blue-600">${ride.time}</p>
+                                    </div>
+                                </div>
+                                
+                                <div class="bg-blue-50 p-3 rounded-2xl flex items-center justify-between mt-2">
+                                    <div class="flex items-center gap-2">
+                                        <p class="text-xs font-black text-blue-800 uppercase">المقاعد المتاحة:</p>
+                                        <div class="flex gap-1">${renderSeats(ride.totalSeats, ride.availableSeats)}</div>
+                                    </div>
+                                    <div class="text-xs font-bold text-blue-600 flex items-center gap-1">
+                                        <i class="fas fa-info-circle"></i> ${ride.notes}
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- السعر والحجز -->
+                            <div class="p-6 md:w-1/4 flex flex-col items-center justify-center gap-4 bg-white border-r border-dashed border-gray-200">
+                                <div class="text-center">
+                                    <p class="text-xs font-black text-gray-400 uppercase mb-1">عرض السائق</p>
+                                    <div class="flex items-baseline justify-center gap-1">
+                                        ${priceIcon}
+                                        <span class="text-4xl font-black ${priceColorClass}">${ride.pricePerSeat}</span>
+                                        <span class="text-sm font-black text-gray-400">ج.م</span>
+                                    </div>
+                                </div>
+                                <button onclick="requestCarRide(${ride.id})" class="w-full bg-black hover:bg-gray-800 text-white font-black py-3 rounded-xl transition-all shadow-md active:scale-95 flex items-center justify-center gap-2">
+                                    اقبل العرض <i class="fas fa-check text-sm"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+                container.insertAdjacentHTML('beforeend', card);
+            });
+        }
+
+        function loadCarBookingData() {
+            // جلب البيانات التي أدخلها المستخدم في الصفحة الرئيسية
+            const from = localStorage.getItem('bookingFromName') || "القاهرة";
+            const to = localStorage.getItem('bookingToName') || "الإسكندرية";
+            const date = localStorage.getItem('bookingDate') || "غير محدد";
+            
+            // جلب السعر المطلوب (الذي قمنا بإضافته في الخطوة السابقة)
+            const requestedPrice = localStorage.getItem('bookingPrice') || "104";
+
+            // عرضها في الهيرو
+            document.getElementById('from-display').innerText = from;
+            document.getElementById('to-display').innerText = to;
+            document.getElementById('date-display').innerText = `تاريخ السفر: ${date}`;
+            document.getElementById('requested-price-display').innerText = requestedPrice;
+
+            // عرض الرحلات بناءً على السعر الأساسي المطلوب
+            renderCarsList(requestedPrice);
+        }
+
+        function requestCarRide(rideId) {
+            // هنا يمكننا جلب تفاصيل الرحلة المختارة إذا أردنا حفظها لاحقاً
+            alert("تم قبول العرض! \\nسيتم تحويلك لإتمام الحجز.");
+        }
+
+        // تشغيل الدالة عند تحميل الصفحة
+        window.onload = loadCarBookingData;
+    </script>
+</body>
+</html>

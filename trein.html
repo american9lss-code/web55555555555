@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>لاين تيك | حجز قطارات مصر</title>
+    
+    <!-- خطوط جوجل -->
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&display=swap" rel="stylesheet">
+    <!-- مكتبة الأيقونات -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+    <!-- مكتبة Tailwind CSS لضمان عمل تصميم الفوتر والنابار -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <style>
+        :root {
+            --primary: #2563eb; 
+            --secondary: #0ea5e9;
+            --accent: #f59e0b;
+            --success: #10b981;
+            --dark: #0f172a;
+            --bg-color: #f8fafc;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Cairo', sans-serif; }
+        
+        body { 
+            background: var(--bg-color);
+            min-height: 100vh;
+            color: var(--dark);
+        }
+
+        /* تنسيق النابار ليناسب الموقع */
+        nav {
+            border-bottom: 1px solid #e2e8f0;
+        }
+
+        .page-header {
+            position: relative;
+            background-image: url('https://images.unsplash.com/photo-1474487548417-781cb71495f3?auto=format&fit=crop&q=80&w=2069');
+            background-size: cover;
+            background-position: center;
+            color: white;
+            padding: 60px 20px 40px;
+            text-align: center;
+            border-bottom: 5px solid var(--secondary);
+            box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+        }
+
+        .header-overlay {
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: linear-gradient(135deg, rgba(15, 23, 42, 0.85) 0%, rgba(30, 41, 59, 0.6) 100%);
+            z-index: 1;
+        }
+
+        .header-content {
+            position: relative;
+            z-index: 2;
+        }
+
+        .hero-title { font-size: 2.5rem; font-weight: 900; margin-bottom: 10px; text-shadow: 0 2px 4px rgba(0,0,0,0.3); }
+        .hero-subtitle { font-size: 1.1rem; opacity: 0.9; }
+
+        .container { max-width: 1100px; margin: 0 auto; padding: 0 20px; }
+
+        .results-section { margin-top: -30px; padding-bottom: 80px; position: relative; z-index: 10; }
+        
+        .results-header {
+            margin-bottom: 30px; 
+            font-weight: 900; 
+            border-right: 6px solid var(--accent); 
+            padding-right: 15px;
+            font-size: 1.3rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: white;
+            padding: 20px;
+            border-radius: 20px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.05);
+        }
+
+        .badge-route {
+            background: #eff6ff;
+            padding: 8px 20px;
+            border-radius: 50px;
+            font-size: 0.95rem;
+            color: var(--primary);
+            font-weight: 900;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .ticket {
+            display: flex;
+            background: white;
+            border-radius: 20px;
+            margin-bottom: 25px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.04);
+            overflow: hidden;
+            border: 1px solid rgba(0,0,0,0.03);
+            animation: slideIn 0.5s ease-out forwards;
+            transition: transform 0.3s ease;
+            opacity: 0;
+        }
+
+        @keyframes slideIn {
+            from { transform: translateY(20px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+
+        .ticket-info { flex: 2.5; padding: 30px; }
+        .ticket-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+        
+        .train-type { padding: 6px 16px; border-radius: 12px; font-size: 0.85rem; font-weight: 900; }
+        .type-talgo { background: #fee2e2; color: #ef4444; }
+        .type-vip { background: #fef3c7; color: #d97706; }
+        .type-ac { background: #d0f4ff; color: #0284c7; }
+        .type-russian { background: #f1f5f9; color: #475569; }
+
+        .ticket-route { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+        .station { text-align: center; flex: 1; }
+        .station .time { font-size: 1.8rem; font-weight: 900; display: block; line-height: 1.2; color: var(--dark); }
+        .station .city { font-size: 1rem; color: var(--primary); font-weight: 700; }
+
+        .duration-ui { flex: 1; display: flex; flex-direction: column; align-items: center; position: relative; }
+        .line { width: 100%; height: 2px; border-top: 2px dashed #cbd5e1; position: absolute; top: 50%; }
+        .icon { background: white; z-index: 1; padding: 0 10px; font-size: 1.4rem; color: #94a3b8; }
+
+        .ticket-divider { width: 2px; background: #e2e8f0; position: relative; border-left: 2px dashed #cbd5e1; margin: 20px 0; }
+
+        .ticket-action { flex: 1; padding: 30px; display: flex; flex-direction: column; align-items: center; justify-content: center; background: #f8fafc; }
+        .total-p { font-size: 2.2rem; font-weight: 900; color: var(--success); line-height: 1; margin-bottom: 5px; }
+        
+        .book-btn {
+            background: var(--primary); color: white; border: none; padding: 14px;
+            border-radius: 12px; cursor: pointer; font-weight: 900; width: 100%; margin-top: 10px;
+            font-size: 1.1rem;
+            transition: 0.3s;
+            box-shadow: 0 4px 10px rgba(37, 99, 235, 0.2);
+        }
+        .book-btn:hover { background: #1d4ed8; transform: translateY(-2px); box-shadow: 0 6px 15px rgba(37, 99, 235, 0.3); }
+
+        .modal-overlay {
+            position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(15, 23, 42, 0.6); display: none; align-items: center; justify-content: center;
+            z-index: 1000; backdrop-filter: blur(4px);
+        }
+        .modal-content {
+            background: white; padding: 40px 30px; border-radius: 25px; text-align: center;
+            max-width: 400px; width: 90%; box-shadow: 0 25px 50px -12px rgba(0,0,0,0.25);
+        }
+
+        @media (max-width: 768px) {
+            .ticket { flex-direction: column; }
+            .ticket-divider { display: none; }
+            .ticket-action { width: 100%; padding: 20px; background: white; border-top: 1px dashed #e2e8f0; }
+            .hero-title { font-size: 1.8rem; }
+            .results-header { flex-direction: column; gap: 15px; text-align: center; border-right: none; border-bottom: 4px solid var(--accent); }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- النابار المضاف -->
+   <nav class="bg-white shadow-md sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-4">
+            <div class="flex justify-between items-center h-20">
+                
+                <!-- القسم الأيمن: الشعار والقائمة -->
+                <div class="flex items-center space-x-reverse space-x-8">
+                    <!-- الشعار -->
+                    <div class="flex-shrink-0 flex items-center gap-3 cursor-pointer" onclick="showDefaultHero()">
+                        <div class="bg-blue-600 p-1 rounded-lg">
+                            <img src="logo.png" alt="Logo" class="w-10 h-10 object-contain">
+                        </div>
+                        <span class="text-2xl font-black text-blue-600">راحل</span>
+                    </div>
+
+                    <!-- روابط التنقل -->
+                    <div class="hidden md:flex space-x-reverse space-x-6">
+                        <a href="index.html" onclick="showDefaultHero()" 
+                           class="text-gray-700 hover:text-blue-600 font-bold px-3 py-2 transition border-b-2 border-transparent hover:border-blue-600">
+                            الرئيسية
+                        </a>
+                        <a href="index.html#booking-section" onclick="updateSearchFields('train')" 
+                           class="text-gray-600 hover:text-blue-600 font-bold px-3 py-2 transition">
+                            القطارات
+                        </a>
+                        <a href="index.html#booking-section" onclick="updateSearchFields('bus')" 
+                           class="text-gray-600 hover:text-blue-600 font-bold px-3 py-2 transition">
+                            أتوبيسات
+                        </a>
+                        <a href="index.html#booking-section" onclick="updateSearchFields('car')" 
+                           class="text-gray-600 hover:text-blue-600 font-bold px-3 py-2 transition">
+                            سيارات ملاكي
+                        </a>
+                        <a href="driver-login.html" 
+                           class="text-gray-600 hover:text-blue-600 font-bold px-3 py-2 transition">
+                            انضم كسائق
+                        </a>
+                    </div>
+                </div>
+
+
+
+
+                
+
+                <!-- القسم الأيسر: أزرار تسجيل الدخول الموحدة -->
+                <div class="hidden md:flex items-center space-x-reverse space-x-4">
+                    
+                    <!-- زر تسجيل دخول: أصبح الآن خلفية زرقاء مثل زر الإنشاء -->
+                    <a href="login.html" 
+                       class="bg-[#2563eb] text-white px-6 py-2.5 rounded-xl font-bold hover:bg-[#1d4ed8] shadow-sm hover:shadow-lg transition-all duration-300">
+                        تسجيل دخول
+                    </a>
+
+                    <!-- زر إنشاء حساب: مطابق تماماً -->
+                    <a href="Create an account.html" 
+                       class="bg-[#2563eb] text-white px-6 py-2.5 rounded-xl font-bold hover:bg-[#1d4ed8] shadow-sm hover:shadow-lg transition-all duration-300">
+                        إنشاء حساب
+                    </a>
+
+                </div>
+
+            </div>
+        </div>
+    </nav>
+
+    <header class="page-header">
+        <div class="header-overlay"></div>
+        <div class="container header-content">
+            <h1 class="hero-title">نتائج بحث القطارات 🚆</h1>
+            <p class="hero-subtitle" id="subTitleDisplay">جاري عرض رحلاتك المختارة...</p>
+        </div>
+    </header>
+
+    <div class="container">
+        <div class="results-section">
+            <div class="results-header">
+                مسار الرحلة المتاح:
+                <span class="badge-route" id="routeDisplay">
+                    جاري جلب المسار...
+                </span>
+            </div>
+            <div id="trainsList"></div>
+        </div>
+    </div>
+
+    <!-- Modal -->
+    <div class="modal-overlay" id="confirmModal">
+        <div class="modal-content">
+            <div style="font-size: 4rem; margin-bottom: 15px; color: var(--success);">✅</div>
+            <h3 id="modalTitle" style="font-size: 1.8rem; font-weight: 900; color: var(--dark);">تم الاختيار!</h3>
+            <p id="modalBody" style="margin-top: 10px; color: #64748b; line-height: 1.6; font-weight: 600;"></p>
+            <button class="modal-btn bg-blue-600 text-white p-3 rounded-xl mt-4 w-full font-bold" onclick="document.getElementById('confirmModal').style.display='none'">موافق</button>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="bg-gradient-to-b from-[#0f172a] to-[#020617] text-white pt-16 pb-8 px-6 mt-10">
+        <div class="max-w-6xl mx-auto">
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-10 mb-12">
+                <!-- اللوجو -->
+                <div>
+                    <div class="flex items-center gap-3 mb-4 cursor-pointer">
+                        <div class="bg-blue-600 p-2 rounded-xl shadow-lg flex items-center justify-center">
+                            <img src="logo.png" alt="logo" class="w-6 h-6 object-contain">
+                        </div>
+                        <span class="text-2xl font-black tracking-wide">راحل</span>
+                    </div>
+                    <p class="text-gray-400 text-sm leading-relaxed">
+                        المنصة الأولى في مصر التي تجمع كافة وسائل النقل في مكان واحد لتسهيل تجربة سفرك بضمان وأمان سافر مع راحل.
+                    </p>
+                </div>
+
+                <!-- روابط -->
+                <div>
+                    <h4 class="text-blue-400 font-bold mb-4">روابط سريعة</h4>
+                    <ul class="space-y-2 text-gray-400 text-sm">
+                        <li><a href="#" class="hover:text-white transition">عن راحل</a></li>
+                        <li><a href="#" class="hover:text-white transition">الأسئلة الشائعة</a></li>
+                        <li><a href="#" class="hover:text-white transition">سياسة الخصوصية</a></li>
+                        <li><a href="#" class="hover:text-white transition">شروط الاستخدام</a></li>
+                    </ul>
+                </div>
+
+                <!-- خدمات -->
+                <div>
+                    <h4 class="text-blue-400 font-bold mb-4">خدماتنا</h4>
+                    <ul class="space-y-2 text-gray-400 text-sm">
+                        <li> <a href="index.html#booking-section" onclick="updateSearchFields('train')" >حجز القطارات</a></li>
+                        <li> <a href="index.html#booking-section" onclick="updateSearchFields('bus')" >أتوبيسات</a></li>
+                        <li><a href="index.html#booking-section" onclick="updateSearchFields('car')" >السيارات الملاكي</a></li>
+                    </ul>
+                </div>
+
+                <!-- تواصل -->
+                <div>
+                    <h4 class="text-blue-400 font-bold mb-4">تواصل معنا</h4>
+                    <div class="flex gap-3 mb-4">
+                        <a href="https://www.facebook.com/amr.mohammed.502959?locale=ar_AR" class="bg-gray-800 p-3 rounded-full hover:bg-blue-600 transition">
+                            <i class="fab fa-facebook-f"></i>
+                        </a>
+                        <a href="https://wa.me/qr/FZHM6QXH5QPJB1" class="bg-gray-800 p-3 rounded-full hover:bg-green-500 transition">
+                            <i class="fab fa-whatsapp"></i>
+                        </a>
+                        <a href="https://x.com/home" class="bg-gray-800 p-3 rounded-full hover:bg-blue-400 transition">
+                            <i class="fab fa-twitter"></i>
+                        </a>
+                    </div>
+                    <p class="text-gray-400 text-sm">📧american9lss@gmail.com</p>
+                    <p class="text-gray-400 text-sm">📞 01064503810</p>
+                </div>
+            </div>
+            <div class="border-t border-gray-800 pt-6 text-center text-gray-500 text-xs">
+                © 2026 جميع الحقوق محفوظة لمنصة راحل
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        // دالة تحديث الحقول (للعمل مع الروابط في النابار والفوتر)
+        function updateSearchFields(type) {
+            localStorage.setItem('selectedCategory', type);
+            // إذا كنا في صفحة أخرى، سننتقل لصفحة الرئيسية مع الوسم
+            if (!window.location.href.includes('index.html')) {
+                window.location.href = 'index.html#booking-section';
+            }
+        }
+
+        function selectTrain(trainId) {
+            const train = window.allTrainsData.find(t => t.id === trainId);
+            const fromStation = localStorage.getItem('bookingFromName') || "محطة القيام";
+            const toStation = localStorage.getItem('bookingToName') || "محطة الوصول";
+            const date = localStorage.getItem('bookingDate') || "غير محدد";
+            const passengers = localStorage.getItem('passengerCount') || "1";
+
+            localStorage.setItem('selectedTrain', JSON.stringify(train));
+            localStorage.setItem('bookingFromName', fromStation);
+            localStorage.setItem('bookingToName', toStation);
+            localStorage.setItem('bookingDate', date);
+            localStorage.setItem('passengerCount', passengers);
+
+            document.body.style.opacity = "0.5";
+            setTimeout(() => {
+                window.location.href = "payment.html";
+            }, 400);
+        }
+
+        function render() {
+            let rawFrom = localStorage.getItem('bookingFromName') || localStorage.getItem('searchFrom') || "القاهرة";
+            let rawTo = localStorage.getItem('bookingToName') || localStorage.getItem('searchTo') || "الإسكندرية";
+            let date = localStorage.getItem('bookingDate') || "غير محدد";
+
+            document.getElementById('routeDisplay').innerHTML = `
+                <span>${rawFrom}</span>
+                <i class="fas fa-long-arrow-alt-left" style="margin: 0 10px; color: #94a3b8;"></i>
+                <span>${rawTo}</span>
+            `;
+            document.getElementById('subTitleDisplay').innerText = `تاريخ السفر المختار: ${date}`;
+
+            let fromCity = rawFrom.split('(')[0].trim();
+            let toCity = rawTo.split('(')[0].trim();
+
+            const container = document.getElementById('trainsList');
+            container.innerHTML = ""; 
+
+            window.allTrainsData = [
+                { id: "2025", name: "تالجو الفاخر", type: "type-talgo", price: 250, time: "07:00 ص", arrival: "10:00 ص", duration: "3 ساعات" },
+                { id: "901", name: "VIP نفاث", type: "type-vip", price: 180, time: "08:45 ص", arrival: "12:15 م", duration: "3.5 ساعة" },
+                { id: "1109", name: "روسي مكيف", type: "type-ac", price: 105, time: "10:15 ص", arrival: "02:15 م", duration: "4 ساعات" },
+                { id: "2023", name: "تالجو الملكي", type: "type-talgo", price: 250, time: "02:00 م", arrival: "05:00 م", duration: "3 ساعات" },
+                { id: "917", name: "VIP مباشر", type: "type-vip", price: 180, time: "04:30 م", arrival: "07:45 م", duration: "3.1 ساعة" },
+                { id: "164", name: "روسي سريع", type: "type-russian", price: 75, time: "06:00 م", arrival: "10:30 م", duration: "4.5 ساعة" }
+            ];
+
+            window.allTrainsData.forEach((t, index) => {
+                container.innerHTML += `
+                    <div class="ticket" style="animation-delay: ${0.1 * index}s">
+                        <div class="ticket-info">
+                            <div class="ticket-header">
+                                <span class="train-type ${t.type}">${t.name}</span>
+                                <span style="color:#64748b; font-weight:700;">قطار رقم ${t.id}</span>
+                            </div>
+                            <div class="ticket-route">
+                                <div class="station">
+                                    <span class="time">${t.time}</span>
+                                    <span class="city">${fromCity}</span>
+                                </div>
+                                <div class="duration-ui">
+                                    <div class="line"></div>
+                                    <span class="icon"><i class="fas fa-train"></i></span>
+                                    <span style="font-size:11px; color:#94a3b8; font-weight:800; background: white; padding: 2px 10px; border-radius: 10px; margin-top: 5px; border: 1px solid #e2e8f0;">${t.duration}</span>
+                                </div>
+                                <div class="station">
+                                    <span class="time">${t.arrival}</span>
+                                    <span class="city">${toCity}</span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="ticket-divider"></div>
+                        <div class="ticket-action">
+                            <span style="font-size:0.9rem; color:#64748b; font-weight:700">سعر التذكرة</span>
+                            <div class="total-p">${t.price} <small style="font-size:1.2rem">ج.م</small></div>
+                            <button class="book-btn" onclick="selectTrain('${t.id}')">احجز الآن <i class="fas fa-ticket-alt mr-2"></i></button>
+                        </div>
+                    </div>
+                `;
+            });
+        }
+
+        window.onload = render;
+    </script>
+</body>
+</html>

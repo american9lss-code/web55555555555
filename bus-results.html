@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>نتائج الأتوبيسات | راحل</title>
+    
+    <!-- مكتبة Tailwind للتصميم -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- أيقونات FontAwesome -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <!-- خطوط جوجل (Cairo) -->
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600;700;900&display=swap" rel="stylesheet">
+    
+    <style>
+        * { font-family: 'Cairo', sans-serif; box-sizing: border-box; }
+        body { background-color: #f8fafc; scroll-behavior: smooth; }
+
+        .bus-card {
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            border-right: 8px solid transparent;
+        }
+        .bus-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1);
+        }
+
+        /* ألوان الشركات */
+        .gobus-border { border-right-color: #f59e0b; }
+        .bluebus-border { border-right-color: #3b82f6; }
+        .superjet-border { border-right-color: #10b981; }
+        .swvl-border { border-right-color: #ef4444; }
+        .eastdelta-border { border-right-color: #6366f1; }
+        .westdelta-border { border-right-color: #8b5cf6; }
+
+        .hero-overlay {
+            background: linear-gradient(to bottom, rgba(0,0,0,0.5), rgba(0,0,0,0.85));
+        }
+
+        .filter-btn-active {
+            background-color: #10b981 !important;
+            color: white !important;
+            border-color: #10b981 !important;
+        }
+
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* ستايل يحاكي شكل الفورم (Blur & Borders) */
+        .route-info-box {
+            background: rgba(255, 255, 255, 0.08);
+            backdrop-filter: blur(15px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 1.25rem;
+            transition: all 0.3s ease;
+        }
+        .route-info-box:hover {
+            background: rgba(255, 255, 255, 0.12);
+            border-color: rgba(255, 255, 255, 0.4);
+        }
+        .info-label {
+            color: rgba(255, 255, 255, 0.6);
+            font-size: 0.65rem;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 2px;
+        }
+        .info-value {
+            color: white;
+            font-weight: 700;
+            font-size: 1.1rem;
+        }
+        .v-separator {
+            width: 1px;
+            background: rgba(255, 255, 255, 0.15);
+            margin: 10px 0;
+        }
+
+        /* تحسينات النافبار */
+        nav { backdrop-filter: blur(10px); background-color: rgba(255, 255, 255, 0.9); }
+    </style>
+</head>
+<body>
+
+    <!-- النافبار الاحترافي -->
+     <nav class="bg-white shadow-md sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-4">
+            <div class="flex justify-between items-center h-20">
+                
+                <!-- القسم الأيمن: الشعار والقائمة -->
+                <div class="flex items-center space-x-reverse space-x-8">
+                    <!-- الشعار -->
+                    <div class="flex-shrink-0 flex items-center gap-3 cursor-pointer" onclick="showDefaultHero()">
+                        <div class="bg-blue-600 p-1 rounded-lg">
+                            <img src="logo.png" alt="Logo" class="w-10 h-10 object-contain">
+                        </div>
+                        <span class="text-2xl font-black text-blue-600">راحل</span>
+                    </div>
+
+                    <!-- روابط التنقل -->
+                    <div class="hidden md:flex space-x-reverse space-x-6">
+                        <a href="index.html" onclick="showDefaultHero()" 
+                           class="text-gray-700 hover:text-blue-600 font-bold px-3 py-2 transition border-b-2 border-transparent hover:border-blue-600">
+                            الرئيسية
+                        </a>
+                        <a href="index.html#booking-section" onclick="updateSearchFields('train')" 
+                           class="text-gray-600 hover:text-blue-600 font-bold px-3 py-2 transition">
+                            القطارات
+                        </a>
+                        <a href="index.html#booking-section" onclick="updateSearchFields('bus')" 
+                           class="text-gray-600 hover:text-blue-600 font-bold px-3 py-2 transition">
+                            أتوبيسات
+                        </a>
+                        <a href="index.html#booking-section" onclick="updateSearchFields('car')" 
+                           class="text-gray-600 hover:text-blue-600 font-bold px-3 py-2 transition">
+                            سيارات ملاكي
+                        </a>
+                        <a href="driver-login.html" 
+                           class="text-gray-600 hover:text-blue-600 font-bold px-3 py-2 transition">
+                            انضم كسائق
+                        </a>
+                    </div>
+                </div>
+
+
+
+
+                
+
+                <!-- القسم الأيسر: أزرار تسجيل الدخول الموحدة -->
+                <div class="hidden md:flex items-center space-x-reverse space-x-4">
+                    
+                    <!-- زر تسجيل دخول: أصبح الآن خلفية زرقاء مثل زر الإنشاء -->
+                    <a href="login.html" 
+                       class="bg-[#2563eb] text-white px-6 py-2.5 rounded-xl font-bold hover:bg-[#1d4ed8] shadow-sm hover:shadow-lg transition-all duration-300">
+                        تسجيل دخول
+                    </a>
+
+                    <!-- زر إنشاء حساب: مطابق تماماً -->
+                    <a href="Create an account.html" 
+                       class="bg-[#2563eb] text-white px-6 py-2.5 rounded-xl font-bold hover:bg-[#1d4ed8] shadow-sm hover:shadow-lg transition-all duration-300">
+                        إنشاء حساب
+                    </a>
+
+                </div>
+
+            </div>
+        </div>
+    </nav>
+    <!-- الهيرو المعدل (ليحاكي فورم البحث) -->
+    <header class="relative text-white py-14 px-6 overflow-hidden">
+        <div class="absolute inset-0 z-0">
+            <img src="https://images.unsplash.com/photo-1570125909232-eb263c188f7e?auto=format&fit=crop&q=80&w=2071" class="w-full h-full object-cover" alt="Luxury Bus">
+            <div class="absolute inset-0 hero-overlay"></div>
+        </div>
+
+        <div class="max-w-6xl mx-auto relative z-10">
+            <div class="flex flex-col gap-10">
+                <div class="text-right">
+                    <div class="inline-block bg-blue-500 text-white text-[10px] font-black px-3 py-1 rounded-full mb-3 uppercase tracking-widest">مباشر الآن</div>
+                    <h1 class="text-4xl md:text-5xl font-black mb-2">اختر رحلة الأتوبيس</h1>
+                    <p class="text-gray-300 font-bold text-lg opacity-80">نعرض لك أفضل الرحلات المتاحة بناءً على بحثك</p>
+                </div>
+                
+                <!-- بار المعلومات (المحاكي للفورم) -->
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+                    <!-- بوكس السفر من -->
+                    <div class="route-info-box flex items-stretch">
+                        <div class="p-3 px-6 flex-1 flex flex-col justify-center">
+                            <span class="info-label">السفر من المدينة</span>
+                            <span id="from-city-display" class="info-value tracking-tight">...</span>
+                        </div>
+                        <div class="v-separator"></div>
+                        <div class="p-3 px-6 flex-1 flex flex-col justify-center">
+                            <span class="info-label">المحطة الدقيقة</span>
+                            <div class="flex items-center gap-2">
+                                <i class="fas fa-location-dot text-blue-400 text-xs"></i>
+                                <span id="from-station-display" class="info-value tracking-tight">...</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- بوكس الوصول إلى -->
+                    <div class="route-info-box flex items-stretch">
+                        <div class="p-3 px-6 flex-1 flex flex-col justify-center">
+                            <span class="info-label">وصول إلى مدينة</span>
+                            <span id="to-city-display" class="info-value tracking-tight">...</span>
+                        </div>
+                        <div class="v-separator"></div>
+                        <div class="p-3 px-6 flex-1 flex flex-col justify-center">
+                            <span class="info-label">المحطة الدقيقة</span>
+                            <div class="flex items-center gap-2">
+                                <i class="fas fa-location-dot text-blue-400 text-xs"></i>
+                                <span id="to-station-display" class="info-value tracking-tight">...</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- بوكس تاريخ الرحلة -->
+                    <div class="route-info-box flex items-stretch border-emerald-500/40 bg-emerald-500/10">
+                        <div class="p-3 px-8 flex flex-col justify-center w-full">
+                            <span class="info-label">تاريخ الرحلة</span>
+                            <div class="flex items-center gap-3">
+                                <i class="fas fa-calendar-day text-emerald-400"></i>
+                                <span id="date-display" class="info-value text-emerald-50 text-xl">...</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-5xl mx-auto px-4 py-12">
+        <!-- قسم الفلاتر -->
+        <div class="bg-white p-2 rounded-3xl shadow-sm border border-gray-100 flex flex-wrap gap-2 mb-12 justify-center">
+            <button onclick="filterResults('cheapest', this)" class="filter-btn bg-gray-50 px-8 py-3 rounded-2xl font-black text-gray-600 hover:bg-emerald-50 hover:text-emerald-600 transition border-2 border-transparent">الأرخص سعراً</button>
+            <button onclick="filterResults('fastest', this)" class="filter-btn bg-gray-50 px-8 py-3 rounded-2xl font-black text-gray-600 hover:bg-emerald-50 hover:text-emerald-600 transition border-2 border-transparent">الأسرع وصلاً</button>
+            <button onclick="filterResults('morning', this)" class="filter-btn bg-gray-50 px-8 py-3 rounded-2xl font-black text-gray-600 hover:bg-emerald-50 hover:text-emerald-600 transition border-2 border-transparent">رحلات الصباح</button>
+            <button onclick="filterResults('all', this)" class="filter-btn filter-btn-active px-8 py-3 rounded-2xl font-black transition border-2 border-transparent">الكل</button>
+        </div>
+
+        <!-- قائمة الرحلات -->
+        <div id="bus-list" class="space-y-8"></div>
+    </main>
+
+       <!-- Footer -->
+
+<footer class="bg-gradient-to-b from-[#0f172a] to-[#020617] text-white pt-16 pb-8 px-6">
+    <div class="max-w-6xl mx-auto">
+
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-10 mb-12">
+
+            <!-- اللوجو -->
+            <div>
+                <div class="flex items-center gap-3 mb-4 cursor-pointer">
+
+                    <!-- لوجو -->
+                    <div class="bg-blue-600 p-2 rounded-xl shadow-lg flex items-center justify-center">
+    <img src="logo.png" alt="logo" class="w-6 h-6 object-contain">
+</div>
+
+                    <!-- اسم -->
+                    <span class="text-2xl font-black tracking-wide">راحل</span>
+                </div>
+
+                <p class="text-gray-400 text-sm leading-relaxed">
+                    المنصة الأولى في مصر التي تجمع كافة وسائل النقل في مكان واحد لتسهيل تجربة سفرك بضمان وأمان سافر مع راحل.
+                </p>
+            </div>
+
+            <!-- روابط -->
+            <div>
+                <h4 class="text-blue-400 font-bold mb-4">روابط سريعة</h4>
+                <ul class="space-y-2 text-gray-400 text-sm">
+                    <li><a href="#" class="hover:text-white transition">عن راحل</a></li>
+                    <li><a href="#" class="hover:text-white transition">الأسئلة الشائعة</a></li>
+                    <li><a href="#" class="hover:text-white transition">سياسة الخصوصية</a></li>
+                    <li><a href="#" class="hover:text-white transition">شروط الاستخدام</a></li>
+                </ul>
+            </div>
+
+            <!-- خدمات -->
+            <div>
+                <h4 class="text-blue-400 font-bold mb-4">خدماتنا</h4>
+                <ul class="space-y-2 text-gray-400 text-sm">
+                    <li> <a href="index.html#booking-section" onclick="updateSearchFields('train')" >حجز القطارات</a></li>
+                    <li> <a href="index.html#booking-section" onclick="updateSearchFields('bus')" >أتوبيسات</a></li>
+                    <li><a href="index.html#booking-section" onclick="updateSearchFields('car')" >السيارات الملاكي</a></li>
+                    
+                </ul>
+            </div>
+
+            <!-- تواصل -->
+            <div>
+                <h4 class="text-blue-400 font-bold mb-4">تواصل معنا</h4>
+
+                <!-- أيقونات -->
+                <div class="flex gap-3 mb-4">
+                    <a href="https://www.facebook.com/amr.mohammed.502959?locale=ar_AR" class="bg-gray-800 p-3 rounded-full hover:bg-blue-600 transition">
+                        <i class="fab fa-facebook-f"></i>
+                    </a>
+                    <a href="https://wa.me/qr/FZHM6QXH5QPJB1" class="bg-gray-800 p-3 rounded-full hover:bg-green-500 transition">
+                        <i class="fab fa-whatsapp"></i>
+                    </a>
+                    <a href="https://x.com/home" class="bg-gray-800 p-3 rounded-full hover:bg-blue-400 transition">
+                        <i class="fab fa-twitter"></i>
+                    </a>
+                </div>
+
+                <p class="text-gray-400 text-sm">📧american9lss@gmail.com</p>
+                <p class="text-gray-400 text-sm">📞 01064503810</p>
+            </div>
+
+        </div>
+
+        <!-- الحقوق -->
+        <div class="border-t border-gray-800 pt-6 text-center text-gray-500 text-xs">
+            © 2026 جميع الحقوق محفوظة لمنصة راحل
+        </div>
+
+    </div>
+</footer>
+
+    <script>
+        const originalBusData = [
+            { id: 1, name: "جو باص (Go Bus)", class: "Elite Plus", price: 320, time: "08:00 ص", arrival: "11:00 ص", duration: "3 ساعات", durMin: 180, colorClass: "gobus-border", icon: "fa-bus" },
+            { id: 2, name: "بلو باص (Blue Bus)", class: "Business Class", price: 280, time: "09:30 ص", arrival: "12:45 م", duration: "3.15 ساعة", durMin: 195, colorClass: "bluebus-border", icon: "fa-bus-alt" },
+            { id: 3, name: "سوبر جيت (SuperJet)", class: "مكيف فاخر", price: 150, time: "11:00 ص", arrival: "02:30 م", duration: "3.5 ساعة", durMin: 210, colorClass: "superjet-border", icon: "fa-shuttle-van" },
+            { id: 4, name: "سويفل (SWVL)", class: "City to City", price: 120, time: "07:15 ص", arrival: "10:30 ص", duration: "3.15 ساعة", durMin: 195, colorClass: "swvl-border", icon: "fa-van-shuttle" },
+            { id: 5, name: "شرق الدلتا", class: "مكيف", price: 95, time: "06:00 ص", arrival: "10:00 ص", duration: "4 ساعات", durMin: 240, colorClass: "eastdelta-border", icon: "fa-bus" },
+            { id: 6, name: "غرب ووسط الدلتا", class: "عادي مكيف", price: 85, time: "10:00 ص", arrival: "02:15 م", duration: "4.15 ساعة", durMin: 255, colorClass: "westdelta-border", icon: "fa-bus" }
+        ];
+
+        function renderBusList(data) {
+            const listContainer = document.getElementById('bus-list');
+            listContainer.innerHTML = "";
+
+            if (data.length === 0) {
+                listContainer.innerHTML = `
+                    <div class="text-center py-24 bg-white rounded-[3rem] shadow-sm border border-gray-100 animate-pulse">
+                        <i class="fas fa-search text-gray-200 text-7xl mb-6"></i>
+                        <p class="text-gray-400 font-black text-xl">لا توجد رحلات متوفرة حالياً</p>
+                    </div>`;
+                return;
+            }
+
+            data.forEach((bus, index) => {
+                const card = `
+                    <div class="bg-white rounded-[2.5rem] overflow-hidden bus-card shadow-sm flex flex-col md:flex-row items-stretch ${bus.colorClass}" style="animation: slideUp 0.5s ease-out ${index * 0.05}s forwards; opacity: 0;">
+                        <div class="p-8 md:w-1/4 bg-gray-50/50 flex flex-col items-center justify-center border-l border-gray-100">
+                            <div class="w-20 h-20 bg-white rounded-[2rem] shadow-sm flex items-center justify-center mb-4 border border-gray-50">
+                                <i class="fas ${bus.icon} text-4xl ${getIconColor(bus.colorClass)}"></i>
+                            </div>
+                            <h3 class="font-black text-gray-800 text-center text-lg">${bus.name}</h3>
+                            <span class="px-3 py-1 bg-gray-200/50 rounded-full text-[10px] font-black text-gray-500 uppercase mt-2">${bus.class}</span>
+                        </div>
+
+                        <div class="p-10 md:w-1/2 flex items-center justify-around gap-6 text-center">
+                            <div class="flex flex-col items-center">
+                                <p class="text-3xl font-black text-gray-800 leading-none">${bus.time}</p>
+                                <p class="text-xs font-black text-gray-400 mt-3 uppercase tracking-tighter">وقت التحرك</p>
+                            </div>
+                            <div class="flex-1 px-4 relative flex flex-col items-center">
+                                <div class="h-1 bg-gray-100 w-full relative rounded-full">
+                                    <div class="absolute -top-3 left-1/2 -translate-x-1/2 bg-emerald-50 px-4 py-1 text-[11px] font-black text-emerald-600 border border-emerald-100 rounded-full whitespace-nowrap shadow-sm">
+                                        مدة الرحلة: ${bus.duration}
+                                    </div>
+                                    <i class="fas fa-chevron-left absolute -left-1 -top-1.5 text-gray-300 text-xs"></i>
+                                </div>
+                                <div class="flex gap-1 mt-4">
+                                    <i class="fas fa-wifi text-[10px] text-gray-300"></i>
+                                    <i class="fas fa-bolt text-[10px] text-gray-300"></i>
+                                    <i class="fas fa-couch text-[10px] text-gray-300"></i>
+                                </div>
+                            </div>
+                            <div class="flex flex-col items-center">
+                                <p class="text-3xl font-black text-gray-800 leading-none">${bus.arrival}</p>
+                                <p class="text-xs font-black text-gray-400 mt-3 uppercase tracking-tighter">وقت الوصول</p>
+                            </div>
+                        </div>
+
+                        <div class="p-10 md:w-1/4 bg-gray-50/50 flex flex-col items-center justify-center gap-4">
+                            <div class="text-center">
+                                <span class="text-4xl font-black text-emerald-600">${bus.price}</span>
+                                <span class="text-sm font-black text-gray-400 mr-1 uppercase">ج.م</span>
+                            </div>
+                            <button onclick="bookBus(${bus.id})" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-black py-4 rounded-2xl transition-all shadow-lg active:scale-95 text-lg hover:shadow-blue-200">
+                                احجز الآن
+                            </button>
+                        </div>
+                    </div>
+                `;
+                listContainer.innerHTML += card;
+            });
+        }
+
+        function getIconColor(className) {
+            if (className.includes('gobus')) return 'text-amber-500';
+            if (className.includes('bluebus')) return 'text-blue-500';
+            if (className.includes('superjet')) return 'text-emerald-500';
+            if (className.includes('swvl')) return 'text-red-500';
+            if (className.includes('eastdelta')) return 'text-indigo-500';
+            if (className.includes('westdelta')) return 'text-violet-500';
+            return 'text-gray-500';
+        }
+
+        function filterResults(type, btn) {
+            document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('filter-btn-active'));
+            btn.classList.add('filter-btn-active');
+
+            let filtered = [...originalBusData];
+            if (type === 'cheapest') filtered.sort((a, b) => a.price - b.price);
+            else if (type === 'fastest') filtered.sort((a, b) => a.durMin - b.durMin);
+            else if (type === 'morning') filtered = filtered.filter(bus => bus.time.includes('ص')).sort((a, b) => parseInt(a.time) - parseInt(b.time));
+            
+            renderBusList(filtered);
+        }
+
+       function loadBusResults() {
+            // ✅ جلب البيانات من LocalStorage
+            const fromCity = localStorage.getItem('bookingFromCity') || "القاهرة";
+            const toCity = localStorage.getItem('bookingToCity') || "الإسكندرية";
+
+            const fromStation = localStorage.getItem('bookingFromStationName') || "محطة رمسيس";
+            const toStation = localStorage.getItem('bookingToStationName') || "سيدي جابر";
+
+            const date = localStorage.getItem('bookingDate') || "2026-05-15";
+
+            // ✅ عرض البيانات
+            document.getElementById('from-city-display').innerText = fromCity;
+            document.getElementById('from-station-display').innerText = fromStation;
+
+            document.getElementById('to-city-display').innerText = toCity;
+            document.getElementById('to-station-display').innerText = toStation;
+
+            document.getElementById('date-display').innerText = date;
+
+            // عرض الرحلات
+            renderBusList(originalBusData);
+        }
+
+        function bookBus(id) {
+            const selectedBus = originalBusData.find(b => b.id === id);
+            localStorage.setItem('selectedBus', JSON.stringify(selectedBus));
+            
+            // ✅ تم تعديل التوجيه هنا لينتقل إلى صفحة bus-ticket.html
+            window.location.href = "bus-ticket.html";
+        }
+
+        window.onload = loadBusResults;
+    </script>
+</body>
+</html>
